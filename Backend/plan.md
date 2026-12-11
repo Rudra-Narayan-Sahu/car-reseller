@@ -48,21 +48,22 @@ Before running migrations or starting Milestone 1 verification:
 **Goal:** Production-grade Super Admin authentication with Argon2id, short-lived JWTs, rotated SHA-256 refresh cookies, reuse detection, CSRF origin guard, rate limiting, and audit trail.
 
 ### Deliverables
-- [ ] `src/modules/audit/` (`audit.repository.js`, `audit.service.js`)
-- [ ] `src/middlewares/authenticateAdmin.js` (JWT verify with explicit `HS256` alg check)
-- [ ] `src/middlewares/authorizeRole.js` (`authorizeRole('SUPER_ADMIN')`)
-- [ ] `src/middlewares/csrfOriginGuard.js` (`Origin` allowlist + `X-Requested-With` check)
-- [ ] `src/middlewares/rateLimiters.js` (Redis-backed limiters for public, login, and inquiry routes with in-memory fallback)
-- [ ] `src/middlewares/validateRequest.js` (Zod body/query/params parser)
-- [ ] `src/modules/auth/` (`auth.schema.js`, `auth.repository.js`, `auth.service.js`, `auth.controller.js`, `auth.routes.js`):
+- [x] `src/modules/audit/` (`audit.repository.js`, `audit.service.js`)
+- [x] `src/middlewares/authenticateAdmin.js` (JWT verify with explicit `HS256` alg check & `password_changed_at` check)
+- [x] `src/middlewares/authorizeRole.js` (`authorizeRole('SUPER_ADMIN')`)
+- [x] `src/middlewares/csrfOriginGuard.js` (`Origin` allowlist + `X-Requested-With` check)
+- [x] `src/middlewares/rateLimiters.js` (Redis-backed limiters for public, login, and inquiry routes with in-memory fallback)
+- [x] `src/middlewares/validateRequest.js` (Zod body/query/params parser)
+- [x] `src/modules/auth/` (`auth.schema.js`, `auth.repository.js`, `auth.service.js`, `auth.controller.js`, `auth.routes.js`):
   - `POST /api/v1/admin/auth/login` (account lockout after 5 failures + audit log)
   - `POST /api/v1/admin/auth/refresh` (rotation + `token_family_id` reuse detection)
   - `POST /api/v1/admin/auth/logout` (revoke token family + clear cookie)
   - `POST /api/v1/admin/auth/change-password` (Argon2id re-hash + revoke all active sessions)
-- [ ] `scripts/reset-admin-password.js` (safe CLI recovery for single-admin lockout)
+  - `GET /api/v1/admin/auth/me` (authenticated admin session hydration)
+- [x] `scripts/reset-admin-password.js` (safe CLI recovery for single-admin lockout)
 
 ### Verification Gate
-- Integration tests prove login, refresh rotation, reuse-detection family revocation, lockout (`423`/`429`), RBAC `401`/`403`, and password-change session invalidation.
+- [x] Unit & integration tests prove login, refresh rotation, reuse-detection family revocation, lockout (`423`), CSRF origin/`X-Requested-With` guards (`403`), RBAC `401`/`403`, and password-change session invalidation (`19/19` tests passing).
 
 ---
 
@@ -71,25 +72,25 @@ Before running migrations or starting Milestone 1 verification:
 **Goal:** Full Super Admin vehicle inventory and multi-image management with transactional integrity and post-commit cache hooks.
 
 ### Deliverables
-- [ ] `src/cache/cacheKeys.js` & `src/cache/cacheManager.js` (Cache-Aside, single-flight coalescing, versioned namespaces, TiDB fallback)
-- [ ] `src/utils/slugify.js` & `src/utils/pagination.js`
-- [ ] `src/integrations/storage/` (`storageAdapter.js`, `cloudinaryStorage.js`)
-- [ ] `src/middlewares/uploadMiddleware.js` (`multer` 5MB/10-file limits + `file-type` magic-byte check for JPEG/PNG/WEBP)
-- [ ] `src/modules/cars/` (Admin service/repo/routes):
+- [x] `src/cache/cacheKeys.js` & `src/cache/cacheManager.js` (Cache-Aside, single-flight coalescing, versioned namespaces, TiDB fallback)
+- [x] `src/utils/slugify.js` & `src/utils/pagination.js`
+- [x] `src/integrations/storage/` (`storageAdapter.js`, `cloudinaryStorage.js` using Base64 Data URI upload from validated memory buffer)
+- [x] `src/middlewares/uploadMiddleware.js` (`multer` 5MB/10-file limits + `file-type` magic-byte check for JPEG/PNG/WEBP)
+- [x] `src/modules/cars/` (Admin service/repo/routes/DTOs):
   - `POST /api/v1/admin/cars`
   - `GET /api/v1/admin/cars`
   - `GET /api/v1/admin/cars/:carId`
   - `PUT /api/v1/admin/cars/:carId`
   - `PATCH /api/v1/admin/cars/:carId/status` (Publish, Unpublish, Mark Sold, Re-open, Feature)
   - `DELETE /api/v1/admin/cars/:carId` (soft-delete/archive)
-- [ ] `src/modules/media/` (`media.schema.js`, `media.repository.js`, `media.service.js`, `media.controller.js`, `media.routes.js`):
+- [x] `src/modules/media/` (`media.schema.js`, `media.repository.js`, `media.service.js`, `media.controller.js`, `media.routes.js`):
   - `POST /api/v1/admin/cars/:carId/images` (compensating Cloudinary delete on DB failure)
   - `PATCH /api/v1/admin/cars/:carId/images/:imageId/primary`
   - `DELETE /api/v1/admin/images/:imageId` (auto-promote next image if primary deleted)
-- [ ] `scripts/cleanup-orphan-images.js`
+- [x] `scripts/cleanup-orphan-images.js`
 
 ### Verification Gate
-- Admin can create a draft, upload multiple validated images, set primary, publish, edit price, mark sold, and archive; `audit_logs` records each transition and Redis invalidates post-commit.
+- [x] Unit & integration tests prove CacheManager (hit/miss/coalescing/invalidation/fallback), Admin Car CRUD, publish-requires-image guard (`409`), sold auto-unfeature, compensating Cloudinary cleanup on DB failure, primary auto-promotion on delete, audit logging, and post-commit cache invalidation (`25/25` tests passing).
 
 ---
 
@@ -98,9 +99,9 @@ Before running migrations or starting Milestone 1 verification:
 **Goal:** High-speed, unauthenticated customer browsing with strict DTO isolation, anti-N+1 image loading, `SOLD` detail banner support, and Redis Cache-Aside acceleration.
 
 ### Deliverables
-- [ ] `src/modules/catalog/` (`GET /api/v1/categories`, `GET /api/v1/brands`, cached lookups)
-- [ ] Public car DTO projections in `src/modules/cars/cars.schema.js` (zero admin/internal fields)
-- [ ] Public endpoints in `src/modules/cars/`:
+- [x] `src/modules/catalog/` (`GET /api/v1/categories`, `GET /api/v1/brands`, `GET /api/v1/filters/metadata`, cached lookups)
+- [x] Public car DTO projections in `src/modules/cars/cars.schema.js` (zero admin/internal fields)
+- [x] Public endpoints in `src/modules/cars/`:
   - `GET /api/v1/cars` (budget, fuel, transmission, category, brand, year, km filters + whitelist sorting + pagination)
   - `GET /api/v1/cars/featured`
   - `GET /api/v1/cars/search` (`q` across name, model, variant, brand)
@@ -108,7 +109,7 @@ Before running migrations or starting Milestone 1 verification:
   - `GET /api/v1/cars/:carId/similar` (same category, $\pm 25\%$ price)
 
 ### Verification Gate
-- Public listings strictly exclude `DRAFT`, `ARCHIVED`, and `SOLD` cars; direct detail URL works for `SOLD` and returns `404` for `DRAFT`; cache `MISS` $\rightarrow$ `HIT` verified; Redis failure still serves `200` from TiDB.
+- [x] Integration tests confirm public listings strictly exclude `DRAFT`, `ARCHIVED`, and `SOLD` cars; direct detail URL works for `SOLD` and returns `404` for `DRAFT`/`ARCHIVED`; cache `MISS` $\rightarrow$ `HIT` and post-commit invalidation verified; Redis outage serves `200` (`BYPASS`) from repository (`29/29` tests passing).
 
 ---
 

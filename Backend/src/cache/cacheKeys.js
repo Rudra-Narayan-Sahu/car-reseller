@@ -1,0 +1,43 @@
+export const CACHE_NAMESPACES = Object.freeze({
+  CARS: 'autoza:v1:ns:cars',
+  CATALOG: 'autoza:v1:ns:catalog',
+  ADMIN_DASH: 'autoza:v1:ns:admin_dash',
+});
+
+export const CACHE_TTLS = Object.freeze({
+  CAR_LIST: 300,
+  CAR_FEATURED: 600,
+  CAR_DETAIL: 900,
+  CAR_SIMILAR: 600,
+  RECOMMENDATIONS: 300,
+  REC_POOL: 300,
+  CATALOG_LOOKUPS: 3600,
+  ADMIN_DASHBOARD: 60,
+});
+
+export const cacheKeys = {
+  carList(nsVersion, queryHash) {
+    return `autoza:v1:cars:list:v${nsVersion}:${queryHash}`;
+  },
+  featuredCars(nsVersion, limit) {
+    return `autoza:v1:cars:featured:v${nsVersion}:${limit}`;
+  },
+  carDetail(idOrSlug) {
+    return `autoza:v1:cars:detail:${String(idOrSlug)}`;
+  },
+  similarCars(carId, nsVersion, limit) {
+    return `autoza:v1:cars:similar:${carId}:v${nsVersion}:${limit}`;
+  },
+  recommendations(nsVersion, prefsHash) {
+    return `autoza:v1:recs:v${nsVersion}:${prefsHash}`;
+  },
+  recPool(nsVersion) {
+    return `autoza:v1:cars:rec_pool:v${nsVersion}`;
+  },
+  catalogLookups(nsVersion, subKey) {
+    return `autoza:v1:catalog:${subKey}:v${nsVersion}`;
+  },
+  adminDashboard(nsVersion) {
+    return `autoza:v1:admin:dashboard:v${nsVersion}`;
+  },
+};

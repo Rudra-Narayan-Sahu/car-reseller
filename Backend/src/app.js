@@ -8,9 +8,20 @@ import { AuthorizationError } from './errors/AppError.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { publicApiLimiter } from './middlewares/rateLimiters.js';
 import { requestContext } from './middlewares/requestContext.js';
+import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
+import { adminCarsRouter as defaultAdminCarsRouter } from './modules/cars/cars.admin.routes.js';
+import { publicCarsRouter as defaultPublicCarsRouter } from './modules/cars/cars.public.routes.js';
+import { catalogRouter as defaultCatalogRouter } from './modules/catalog/catalog.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { adminMediaRouter as defaultAdminMediaRouter } from './modules/media/media.routes.js';
 
-export function createApp() {
+export function createApp({
+  authRouter = defaultAuthRouter,
+  adminCarsRouter = defaultAdminCarsRouter,
+  adminMediaRouter = defaultAdminMediaRouter,
+  publicCarsRouter = defaultPublicCarsRouter,
+  catalogRouter = defaultCatalogRouter,
+} = {}) {
   const app = express();
 
   app.set('trust proxy', env.TRUST_PROXY);
@@ -51,18 +62,25 @@ export function createApp() {
   // Public baseline rate limiting on API surface
   app.use('/api/v1', publicApiLimiter);
 
-  // Placeholder mount point for v1 routes (Milestones 2-5)
+  // API v1 Root & Mounted Domain Modules
   app.get('/api/v1', (_req, res) => {
     res.json({
       success: true,
       data: {
         service: 'Autoza REST API',
         version: 'v1',
-        status: 'core-foundation-ready',
+        status: 'ready',
       },
       requestId: res.req?.requestId ?? null,
     });
   });
+
+  app.use('/api/v1/cars', publicCarsRouter);
+  app.use('/api/v1', catalogRouter);
+
+  app.use('/api/v1/admin/auth', authRouter);
+  app.use('/api/v1/admin/cars', adminCarsRouter);
+  app.use('/api/v1/admin', adminMediaRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

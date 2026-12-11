@@ -1,3 +1,9 @@
+export function attachDebugCacheHeader(res, cacheStatus, isProduction = process.env.NODE_ENV === 'production') {
+  if (!isProduction && cacheStatus) {
+    res.setHeader('X-Cache', cacheStatus);
+  }
+}
+
 export function sendSuccess(res, { statusCode = 200, data = null, meta = undefined } = {}) {
   const payload = {
     success: true,

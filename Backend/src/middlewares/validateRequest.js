@@ -35,7 +35,7 @@ export function validateRequest({ body, query, params } = {}) {
       return next(new ValidationError('Request validation failed', collectedIssues));
     }
 
-    req.validated = validated;
+    req.validated = { ...(req.validated || {}), ...validated };
     return next();
   };
 }

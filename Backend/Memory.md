@@ -28,7 +28,7 @@
 - **Caching:** `ioredis` (TLS `rediss://`, short command timeout for non-blocking fallback)
 - **Authentication & Crypto:** `argon2` (Argon2id password hashing), `jose` (JWT `HS256`), Node `crypto` (`SHA-256` refresh token hashing)
 - **Uploads:** `multer` (`memoryStorage`, max 5 MB/file, max 10 files/req) + `file-type` (binary magic-byte verification)
-- **External Integrations:** `cloudinary` SDK (wrapped in `CloudinaryStorageAdapter`)
+- **External Integrations:** `cloudinary` SDK (`CloudinaryStorageAdapter` converts validated in-memory `Buffer` to Base64 Data URI `data:<mime>;base64,...` for `cloudinary.uploader.upload`, storing **only** `secure_url` + `public_id` in TiDB `car_images`)
 - **Logging & Docs:** `pino` + `pino-http` (correlation `X-Request-Id` + secret redaction), `@asteasolutions/zod-to-openapi` + `swagger-ui-express`
 - **Testing:** `vitest` + `supertest` (isolated test DB + test Redis prefix + mocked external APIs)
 

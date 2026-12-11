@@ -11,6 +11,8 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "db:bootstrap": "node scripts/bootstrap-tidb.js",
+    "admin:reset-password": "node scripts/reset-admin-password.js",
+    "media:cleanup-orphans": "node scripts/cleanup-orphan-images.js",
     "migrate": "knex migrate:latest",
     "migrate:rollback": "knex migrate:rollback",
     "migrate:status": "knex migrate:status",
