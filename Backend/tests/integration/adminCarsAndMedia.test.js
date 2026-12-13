@@ -76,7 +76,17 @@ function createInMemoryInventoryHarness() {
     },
     async findAdminCars(_ex, filters) {
       const filtered = cars.filter((c) => (filters.includeDeleted ? true : !c.deleted_at));
-      return { rows: filtered.map(hydrate), total: filtered.length };
+      const rows = filtered.map((car) => {
+        const primary = images.find((i) => i.car_id === car.id && i.is_primary) || null;
+        const { images: _ignored, ...rest } = hydrate(car);
+        return {
+          ...rest,
+          primary_image: primary
+            ? { image_url: primary.image_url, width: primary.width, height: primary.height }
+            : null,
+        };
+      });
+      return { rows, total: rows.length };
     },
     async createCar(_trx, data) {
       const row = { id: nextCarId++, created_at: new Date(), updated_at: new Date(), deleted_at: null, ...data };
@@ -136,7 +146,7 @@ function createInMemoryInventoryHarness() {
       return {
         provider: 'CLOUDINARY',
         publicId: `${folder}/img_${n}`,
-        url: `https://res.cloudinary.com/dypiktj6b/image/upload/${folder}/img_${n}.png`,
+        url: `https://res.cloudinary.com/demo-cloud/image/upload/${folder}/img_${n}.png`,
         width: 1200,
         height: 800,
         fileSizeBytes: VALID_PNG_BUFFER.length,
@@ -253,6 +263,13 @@ describe('Admin Cars & Media HTTP Integration (Milestone 3)', () => {
 
     const img1Id = uploadRes.body.data[0].id;
     const img2Id = uploadRes.body.data[1].id;
+
+    // Verify GET /api/v1/admin/cars populates primaryImage from primary_image list projection
+    const listAfterUpload = await request(app)
+      .get('/api/v1/admin/cars')
+      .set('Authorization', `Bearer ${token}`);
+    expect(listAfterUpload.status).toBe(200);
+    expect(listAfterUpload.body.data[0].primaryImage?.url).toBe(uploadRes.body.data[0].url);
 
     // 5. Switch primary image to img2
     const switchRes = await request(app)

@@ -9,6 +9,7 @@ import { AuthorizationError } from './errors/AppError.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { publicApiLimiter } from './middlewares/rateLimiters.js';
 import { requestContext } from './middlewares/requestContext.js';
+import { adminsRouter as defaultAdminsRouter } from './modules/auth/admins.routes.js';
 import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
 import { adminCarsRouter as defaultAdminCarsRouter } from './modules/cars/cars.admin.routes.js';
 import { publicCarsRouter as defaultPublicCarsRouter } from './modules/cars/cars.public.routes.js';
@@ -22,6 +23,7 @@ import { recommendationRouter as defaultRecommendationRouter } from './modules/r
 
 export function createApp({
   authRouter = defaultAuthRouter,
+  adminsRouter = defaultAdminsRouter,
   adminCarsRouter = defaultAdminCarsRouter,
   adminMediaRouter = defaultAdminMediaRouter,
   adminDashboardRouter = defaultAdminDashboardRouter,
@@ -68,6 +70,19 @@ export function createApp({
   // Health probes (not rate-limited)
   app.use('/health', healthRouter);
 
+  app.get('/', (_req, res) => {
+    res.json({
+      success: true,
+      data: {
+        service: 'Autoza REST API',
+        version: 'v1',
+        health: '/health/ready',
+        docs: '/api/v1/docs',
+      },
+      requestId: res.req?.requestId ?? null,
+    });
+  });
+
   // Public baseline rate limiting on API surface
   app.use('/api/v1', publicApiLimiter);
 
@@ -92,6 +107,7 @@ export function createApp({
   app.use('/api/v1', catalogRouter);
 
   app.use('/api/v1/admin/auth', authRouter);
+  app.use('/api/v1/admin/admins', adminsRouter);
   app.use('/api/v1/admin/dashboard', adminDashboardRouter);
   app.use('/api/v1/admin/cars', adminCarsRouter);
   app.use('/api/v1/admin/inquiries', adminInquiriesRouter);

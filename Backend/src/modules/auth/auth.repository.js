@@ -9,6 +9,35 @@ export const authRepository = {
     return executor('admins').where({ id: adminId }).first();
   },
 
+  async findAllAdmins(executor = db) {
+    return executor('admins')
+      .select('id', 'email', 'full_name', 'role', 'is_active', 'last_login_at', 'created_at')
+      .orderBy('created_at', 'asc')
+      .orderBy('id', 'asc');
+  },
+
+  async createAdmin(trx, { email, fullName, passwordHash, role = 'SUPER_ADMIN' }) {
+    const [insertedId] = await trx('admins').insert({
+      email,
+      full_name: fullName,
+      password_hash: passwordHash,
+      role,
+      is_active: true,
+    });
+    return trx('admins')
+      .select('id', 'email', 'full_name', 'role', 'is_active', 'last_login_at', 'created_at')
+      .where({ id: insertedId })
+      .first();
+  },
+
+  async updateAdminActiveStatus(trx, adminId, isActive) {
+    await trx('admins').where({ id: adminId }).update({ is_active: isActive });
+    return trx('admins')
+      .select('id', 'email', 'full_name', 'role', 'is_active', 'last_login_at', 'created_at')
+      .where({ id: adminId })
+      .first();
+  },
+
   async updateLoginFailure(executor = db, adminId, { failedAttempts, lockedUntil }) {
     return executor('admins').where({ id: adminId }).update({
       failed_login_attempts: failedAttempts,

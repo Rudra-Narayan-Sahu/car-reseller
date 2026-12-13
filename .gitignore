@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Build & Hosting artifacts
+dist/
+.vercel/
+coverage/
+.vitest/
+
+# Logs & Keys
+logs/
+*.log
+npm-debug.log*
+*.pem
+*.key
+
+# OS
+.DS_Store
+Thumbs.db

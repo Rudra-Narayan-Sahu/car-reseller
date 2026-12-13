@@ -1,6 +1,12 @@
 import swaggerUi from 'swagger-ui-express';
 import { z } from 'zod';
-import { changePasswordSchema, loginSchema, logoutSchema } from '../modules/auth/auth.schema.js';
+import {
+  changePasswordSchema,
+  createSuperAdminSchema,
+  loginSchema,
+  logoutSchema,
+  updateAdminStatusSchema,
+} from '../modules/auth/auth.schema.js';
 import {
   adminCarsQuerySchema,
   createCarSchema,
@@ -81,6 +87,8 @@ export function buildOpenApiSpec() {
         LoginRequest: toSchema(loginSchema),
         LogoutRequest: toSchema(logoutSchema),
         ChangePasswordRequest: toSchema(changePasswordSchema),
+        CreateSuperAdminRequest: toSchema(createSuperAdminSchema),
+        UpdateAdminStatusRequest: toSchema(updateAdminStatusSchema),
         CreateCarRequest: toSchema(createCarSchema),
         UpdateCarRequest: toSchema(updateCarSchema),
         UpdateCarStatusRequest: toSchema(updateCarStatusSchema),
@@ -326,6 +334,37 @@ export function buildOpenApiSpec() {
           summary: 'List customer WhatsApp inquiries',
           parameters: queryParametersFromZod(adminInquiriesQuerySchema),
           responses: { 200: { description: 'Paginated inquiries' } },
+        },
+      },
+      '/admin/admins': {
+        get: {
+          tags: ['Admin Auth'],
+          security: [{ BearerAuth: [] }],
+          summary: 'List Super Admin accounts',
+          responses: { 200: { description: 'List of Super Admins' } },
+        },
+        post: {
+          tags: ['Admin Auth'],
+          security: [{ BearerAuth: [] }],
+          summary: 'Create a new Super Admin account',
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/CreateSuperAdminRequest' } } },
+          },
+          responses: { 201: { description: 'Super Admin created' }, 409: { description: 'Email already exists' } },
+        },
+      },
+      '/admin/admins/{adminId}/status': {
+        patch: {
+          tags: ['Admin Auth'],
+          security: [{ BearerAuth: [] }],
+          summary: 'Activate or deactivate a Super Admin account',
+          parameters: [{ name: 'adminId', in: 'path', required: true, schema: { type: 'integer' } }],
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/UpdateAdminStatusRequest' } } },
+          },
+          responses: { 200: { description: 'Status updated' }, 409: { description: 'Self-deactivation blocked' } },
         },
       },
     },

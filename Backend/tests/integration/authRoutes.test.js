@@ -2,6 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { createAuthenticateAdmin } from '../../src/middlewares/authenticateAdmin.js';
+import { createAdminsRouter } from '../../src/modules/auth/admins.routes.js';
 import { createAuthRouter } from '../../src/modules/auth/auth.routes.js';
 import { createAuthService, hashPassword, signAccessToken } from '../../src/modules/auth/auth.service.js';
 
@@ -104,6 +105,31 @@ async function createTestAuthApp() {
         a.password_changed_at = new Date();
       }
     },
+    async findAllAdmins() {
+      return admins;
+    },
+    async createAdmin(_trx, { email, fullName, passwordHash, role = 'SUPER_ADMIN' }) {
+      const row = {
+        id: admins.length + 1,
+        email,
+        full_name: fullName,
+        password_hash: passwordHash,
+        role,
+        is_active: true,
+        failed_login_attempts: 0,
+        locked_until: null,
+        password_changed_at: new Date(),
+        last_login_at: null,
+        created_at: new Date(),
+      };
+      admins.push(row);
+      return row;
+    },
+    async updateAdminActiveStatus(_trx, adminId, isActive) {
+      const a = admins.find((x) => x.id === Number(adminId));
+      if (a) a.is_active = isActive;
+      return a;
+    },
   };
 
   const auditSvc = { async record() {} };
@@ -115,6 +141,10 @@ async function createTestAuthApp() {
       authSvc,
       authMiddleware,
       loginLimiter: (_req, _res, next) => next(),
+    }),
+    adminsRouter: createAdminsRouter({
+      authSvc,
+      authMiddleware,
     }),
   });
 
@@ -245,4 +275,81 @@ describe('Admin Auth HTTP Integration (Milestone 2)', () => {
       .set('Authorization', `Bearer ${reloginRes.body.data.accessToken}`);
     expect(newMeRes.status).toBe(200);
   });
+
+  it('allows SUPER_ADMIN to list, create, and deactivate other Super Admins while blocking self-deactivation and RBAC violations', async () => {
+    const { app, admins } = await createTestAuthApp();
+
+    // Unauthenticated & non-SUPER_ADMIN blocked
+    const unauth = await request(app).get('/api/v1/admin/admins');
+    expect(unauth.status).toBe(401);
+
+    const viewerToken = await signAccessToken({
+      adminId: 2,
+      role: 'VIEWER',
+      email: 'viewer@autoza.local',
+      passwordChangedAt: admins[1].password_changed_at,
+    });
+    const rbacBlocked = await request(app)
+      .post('/api/v1/admin/admins')
+      .set('Authorization', `Bearer ${viewerToken}`)
+      .send({ full_name: 'Blocked', email: 'b@autoza.local', password: 'StrongPass1234' });
+    expect(rbacBlocked.status).toBe(403);
+
+    const loginRes = await request(app)
+      .post('/api/v1/admin/auth/login')
+      .send({ email: 'admin@autoza.local', password: 'AdminPass12345' });
+    const adminToken = loginRes.body.data.accessToken;
+
+    // Create new Super Admin
+    const createRes = await request(app)
+      .post('/api/v1/admin/admins')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        full_name: 'Ananya Verma',
+        email: 'ananya@autoza.local',
+        password: 'NewAdminPass2026',
+      });
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.data.email).toBe('ananya@autoza.local');
+    expect(createRes.body.data.role).toBe('SUPER_ADMIN');
+    expect(createRes.body.data.password_hash).toBeUndefined();
+
+    // Duplicate email -> 409 Conflict
+    const dupRes = await request(app)
+      .post('/api/v1/admin/admins')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        full_name: 'Ananya Duplicate',
+        email: 'ananya@autoza.local',
+        password: 'NewAdminPass2026',
+      });
+    expect(dupRes.status).toBe(409);
+
+    // Newly created Super Admin can log in
+    const newAdminLogin = await request(app)
+      .post('/api/v1/admin/auth/login')
+      .send({ email: 'ananya@autoza.local', password: 'NewAdminPass2026' });
+    expect(newAdminLogin.status).toBe(200);
+
+    // Self-deactivation blocked -> 409
+    const selfDeactivate = await request(app)
+      .patch('/api/v1/admin/admins/1/status')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ is_active: false });
+    expect(selfDeactivate.status).toBe(409);
+
+    // Deactivate newly created admin -> 200 and login rejected
+    const createdId = createRes.body.data.id;
+    const deactivateOther = await request(app)
+      .patch(`/api/v1/admin/admins/${createdId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ is_active: false });
+    expect(deactivateOther.status).toBe(200);
+    expect(deactivateOther.body.data.isActive).toBe(false);
+
+    const deactivatedLogin = await request(app)
+      .post('/api/v1/admin/auth/login')
+      .send({ email: 'ananya@autoza.local', password: 'NewAdminPass2026' });
+    expect(deactivatedLogin.status).toBe(401);
+  }, 15000);
 });

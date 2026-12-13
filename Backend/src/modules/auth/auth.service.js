@@ -3,7 +3,7 @@ import argon2 from 'argon2';
 import { SignJWT } from 'jose';
 import { db as defaultDb } from '../../config/database.js';
 import { env } from '../../config/env.js';
-import { AppError, AuthenticationError, ValidationError } from '../../errors/AppError.js';
+import { AppError, AuthenticationError, ConflictError, NotFoundError, ValidationError } from '../../errors/AppError.js';
 import { AUDIT_ACTIONS, auditService as defaultAuditService } from '../audit/audit.service.js';
 import { authRepository as defaultAuthRepository } from './auth.repository.js';
 import { toAdminDTO } from './auth.schema.js';
@@ -293,6 +293,75 @@ export function createAuthService({
           requestId,
         });
       });
+    },
+
+    async listSuperAdmins() {
+      const rows = await authRepo.findAllAdmins(db);
+      return rows.map(toAdminDTO);
+    },
+
+    async createSuperAdmin({ fullName, email, password, createdByAdminId, ipAddress, requestId }) {
+      const passwordHash = await hashPassword(password);
+
+      const created = await db.transaction(async (trx) => {
+        const existing = await authRepo.findAdminByEmail(trx, email);
+        if (existing) {
+          throw new ConflictError('An admin account with this email already exists');
+        }
+
+        const admin = await authRepo.createAdmin(trx, {
+          email,
+          fullName,
+          passwordHash,
+          role: 'SUPER_ADMIN',
+        });
+
+        await auditSvc.record(trx, {
+          adminId: createdByAdminId,
+          action: AUDIT_ACTIONS.ADMIN_CREATED,
+          entityType: 'admin',
+          entityId: admin.id,
+          changes: { email: admin.email, full_name: admin.full_name, role: admin.role },
+          ipAddress,
+          requestId,
+        });
+
+        return admin;
+      });
+
+      return toAdminDTO(created);
+    },
+
+    async updateSuperAdminStatus({ targetAdminId, isActive, actingAdminId, ipAddress, requestId }) {
+      if (targetAdminId === actingAdminId && !isActive) {
+        throw new ConflictError('You cannot deactivate your own Super Admin account');
+      }
+
+      const updated = await db.transaction(async (trx) => {
+        const target = await authRepo.findAdminById(trx, targetAdminId);
+        if (!target) {
+          throw new NotFoundError('Admin account not found');
+        }
+
+        const saved = await authRepo.updateAdminActiveStatus(trx, targetAdminId, isActive);
+        if (!isActive) {
+          await authRepo.revokeAllAdminTokens(trx, targetAdminId);
+        }
+
+        await auditSvc.record(trx, {
+          adminId: actingAdminId,
+          action: AUDIT_ACTIONS.ADMIN_STATUS_UPDATED,
+          entityType: 'admin',
+          entityId: targetAdminId,
+          changes: { previous_active: Boolean(target.is_active), new_active: Boolean(isActive) },
+          ipAddress,
+          requestId,
+        });
+
+        return saved;
+      });
+
+      return toAdminDTO(updated);
     },
   };
 }

@@ -56,9 +56,10 @@ function buildRawEnvInput(source = process.env) {
     JWT_ACCESS_EXPIRES_IN: source.JWT_ACCESS_EXPIRES_IN || '15m',
     REFRESH_TOKEN_TTL_DAYS: source.REFRESH_TOKEN_TTL_DAYS || '7',
     COOKIE_DOMAIN: source.COOKIE_DOMAIN || '',
+    COOKIE_SAME_SITE: (source.COOKIE_SAME_SITE || 'strict').toLowerCase(),
     CORS_ORIGINS:
       source.CORS_ORIGINS ||
-      'http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174',
+      'http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174,http://superadmin.localhost:5173,http://superadmin.localhost:5174',
 
     CLOUDINARY_CLOUD_NAME: explicitCloudName || parsedCloudinary?.cloudName || '',
     CLOUDINARY_API_KEY: source.CLOUDINARY_API_KEY || parsedCloudinary?.apiKey || '',
@@ -99,6 +100,7 @@ const envSchema = z
     JWT_ACCESS_EXPIRES_IN: z.string().min(2).default('15m'),
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
     COOKIE_DOMAIN: z.string().optional().default(''),
+    COOKIE_SAME_SITE: z.enum(['strict', 'lax', 'none']).default('strict'),
     CORS_ORIGINS: z.string().min(1),
 
     CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
@@ -148,7 +150,7 @@ export function loadEnv(source = process.env) {
       : crypto.createHash('sha256').update(`autoza-dev-${parsed.DB_HOST}`).digest('hex');
 
   const corsOrigins = parsed.CORS_ORIGINS.split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
   return Object.freeze({

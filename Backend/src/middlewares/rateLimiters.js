@@ -4,11 +4,11 @@ import { env } from '../config/env.js';
 import { getRedisClient, isRedisReady } from '../config/redis.js';
 import { sendError } from '../utils/response.js';
 
-function createStore(prefix) {
+function createRedisStore(prefix) {
   const redis = getRedisClient();
   if (!redis) return undefined;
 
-  return new RedisStore({
+  const store = new RedisStore({
     prefix: `autoza:rl:${prefix}:`,
     sendCommand: (...args) => {
       if (!isRedisReady()) {
@@ -17,24 +17,48 @@ function createStore(prefix) {
       return redis.call(...args);
     },
   });
+
+  // Prevent unhandled rejection crashes if Redis drops mid-handshake during script preload
+  Promise.resolve(store.incrementScriptSha).catch(() => {});
+  Promise.resolve(store.getScriptSha).catch(() => {});
+
+  return store;
 }
 
 function buildLimiter({ prefix, windowMs, max, message }) {
-  return rateLimit({
+  const baseOptions = {
     windowMs,
     max,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     passOnStoreError: true,
     skip: () => env.IS_TEST,
-    store: createStore(prefix),
     handler: (_req, res) =>
       sendError(res, {
         statusCode: 429,
         code: 'RATE_LIMIT_EXCEEDED',
         message,
       }),
-  });
+  };
+
+  const memoryLimiter = rateLimit(baseOptions);
+  let redisLimiter = null;
+
+  return (req, res, next) => {
+    if (env.IS_TEST) return next();
+
+    if (isRedisReady()) {
+      if (!redisLimiter) {
+        redisLimiter = rateLimit({
+          ...baseOptions,
+          store: createRedisStore(prefix),
+        });
+      }
+      return redisLimiter(req, res, next);
+    }
+
+    return memoryLimiter(req, res, next);
+  };
 }
 
 export const publicApiLimiter = buildLimiter({

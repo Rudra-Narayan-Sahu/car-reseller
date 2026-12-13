@@ -10,7 +10,7 @@ async function main() {
     );
   }
 
-  const targetDb = (process.env.TARGET_DB_NAME || 'autoza_dev').trim();
+  const targetDb = (process.env.TARGET_DB_NAME || env.DB_NAME || 'autoza_dev').trim();
   if (!/^[a-zA-Z0-9_]{2,64}$/.test(targetDb) || RESERVED_SCHEMAS.has(targetDb.toLowerCase())) {
     throw new Error(`Invalid target schema name: "${targetDb}"`);
   }

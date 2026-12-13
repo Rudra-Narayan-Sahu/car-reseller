@@ -204,7 +204,11 @@ export function toPublicCarDTO(row) {
 export function toPublicCarDetailDTO(row) {
   if (!row) return null;
   const images = mapGalleryImages(row.images);
-  const primary = images.find((img) => img.isPrimary) || images[0] || null;
+  const primaryFromGallery = images.find((img) => img.isPrimary) || images[0] || null;
+  const primaryImage = primaryFromGallery
+    ? { url: primaryFromGallery.url, width: primaryFromGallery.width, height: primaryFromGallery.height }
+    : mapPrimaryImage(row.primary_image);
+
   return {
     ...mapSharedCarBase(row),
     registrationYear: row.registration_year ?? null,
@@ -216,7 +220,7 @@ export function toPublicCarDetailDTO(row) {
     registrationCity: row.registration_city ?? null,
     description: row.description ?? null,
     soldAt: row.sold_at ?? null,
-    primaryImage: primary ? { url: primary.url, width: primary.width, height: primary.height } : null,
+    primaryImage,
     images,
   };
 }

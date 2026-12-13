@@ -7,8 +7,8 @@ export const REFRESH_COOKIE_NAME = 'autoza_rt';
 export function getRefreshCookieOptions() {
   return {
     httpOnly: true,
-    secure: env.IS_PRODUCTION,
-    sameSite: 'strict',
+    secure: env.IS_PRODUCTION || env.COOKIE_SAME_SITE === 'none',
+    sameSite: env.COOKIE_SAME_SITE,
     path: '/api/v1/admin/auth',
     maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
     ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
@@ -106,6 +106,40 @@ export function createAuthController(authSvc = defaultAuthService) {
       return sendSuccess(res, {
         data: { admin: req.admin },
       });
+    },
+
+    async listAdmins(_req, res) {
+      const admins = await authSvc.listSuperAdmins();
+      return sendSuccess(res, { data: admins });
+    },
+
+    async createAdmin(req, res) {
+      const { full_name: fullName, email, password } = req.validated.body;
+      const created = await authSvc.createSuperAdmin({
+        fullName,
+        email,
+        password,
+        createdByAdminId: req.admin.id,
+        ipAddress: req.ip,
+        requestId: req.requestId,
+      });
+
+      return sendSuccess(res, { statusCode: 201, data: created });
+    },
+
+    async updateAdminStatus(req, res) {
+      const { adminId } = req.validated.params;
+      const { is_active: isActive } = req.validated.body;
+
+      const updated = await authSvc.updateSuperAdminStatus({
+        targetAdminId: adminId,
+        isActive,
+        actingAdminId: req.admin.id,
+        ipAddress: req.ip,
+        requestId: req.requestId,
+      });
+
+      return sendSuccess(res, { data: updated });
     },
   };
 }

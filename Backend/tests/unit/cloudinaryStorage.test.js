@@ -38,7 +38,7 @@ describe('Cloudinary Base64 Data URI Storage Adapter', () => {
   it('uploads buffer as Base64 Data URI to Cloudinary and returns normalized metadata', async () => {
     const uploadMock = vi.fn().mockResolvedValue({
       public_id: 'autoza/cars/42/img_abc',
-      secure_url: 'https://res.cloudinary.com/dypiktj6b/image/upload/v1/autoza/cars/42/img_abc.png',
+      secure_url: 'https://res.cloudinary.com/demo-cloud/image/upload/v1/autoza/cars/42/img_abc.png',
       width: 1200,
       height: 800,
       bytes: 102400,
@@ -61,7 +61,7 @@ describe('Cloudinary Base64 Data URI Storage Adapter', () => {
     expect(result).toEqual({
       provider: 'CLOUDINARY',
       publicId: 'autoza/cars/42/img_abc',
-      url: 'https://res.cloudinary.com/dypiktj6b/image/upload/v1/autoza/cars/42/img_abc.png',
+      url: 'https://res.cloudinary.com/demo-cloud/image/upload/v1/autoza/cars/42/img_abc.png',
       width: 1200,
       height: 800,
       fileSizeBytes: 102400,

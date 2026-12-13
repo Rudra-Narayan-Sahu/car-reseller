@@ -42,4 +42,26 @@ describe('loadEnv()', () => {
       })
     ).toThrow();
   });
+
+  it('normalizes trailing slashes in CORS_ORIGINS and supports COOKIE_SAME_SITE=none for Vercel/Render', () => {
+    const cfg = loadEnv({
+      NODE_ENV: 'production',
+      DB_HOST: 'tidb.example.com',
+      DB_USER: 'app',
+      DB_PASSWORD: 'pw',
+      DB_NAME: 'autoza_prod',
+      JWT_ACCESS_SECRET: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+      CLOUDINARY_CLOUD_NAME: 'demo-cloud',
+      CLOUDINARY_API_KEY: '123456',
+      CLOUDINARY_API_SECRET: 'secret',
+      COOKIE_SAME_SITE: 'NONE',
+      CORS_ORIGINS: 'https://autoza-user.vercel.app/, https://autoza-admin.vercel.app/',
+    });
+
+    expect(cfg.COOKIE_SAME_SITE).toBe('none');
+    expect(cfg.CORS_ALLOWED_ORIGINS).toEqual([
+      'https://autoza-user.vercel.app',
+      'https://autoza-admin.vercel.app',
+    ]);
+  });
 });
