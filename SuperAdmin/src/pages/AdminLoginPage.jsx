@@ -85,7 +85,7 @@ export function AdminLoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="vikram.sharma@autoza.in"
+                placeholder="Enter Your Email ID"
                 className="w-full rounded-full border border-outline-strong bg-surface pl-11 pr-4 py-3 text-[15px] text-on-surface placeholder:text-secondary-text focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all"
               />
             </div>
