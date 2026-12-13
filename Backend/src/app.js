@@ -4,6 +4,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
+import { mountOpenApiDocs } from './docs/openapi.js';
 import { AuthorizationError } from './errors/AppError.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { publicApiLimiter } from './middlewares/rateLimiters.js';
@@ -12,15 +13,23 @@ import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
 import { adminCarsRouter as defaultAdminCarsRouter } from './modules/cars/cars.admin.routes.js';
 import { publicCarsRouter as defaultPublicCarsRouter } from './modules/cars/cars.public.routes.js';
 import { catalogRouter as defaultCatalogRouter } from './modules/catalog/catalog.routes.js';
+import { adminDashboardRouter as defaultAdminDashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { adminInquiriesRouter as defaultAdminInquiriesRouter } from './modules/inquiries/inquiries.admin.routes.js';
+import { publicInquiriesRouter as defaultPublicInquiriesRouter } from './modules/inquiries/inquiries.public.routes.js';
 import { adminMediaRouter as defaultAdminMediaRouter } from './modules/media/media.routes.js';
+import { recommendationRouter as defaultRecommendationRouter } from './modules/recommendations/recommendation.routes.js';
 
 export function createApp({
   authRouter = defaultAuthRouter,
   adminCarsRouter = defaultAdminCarsRouter,
   adminMediaRouter = defaultAdminMediaRouter,
+  adminDashboardRouter = defaultAdminDashboardRouter,
+  adminInquiriesRouter = defaultAdminInquiriesRouter,
   publicCarsRouter = defaultPublicCarsRouter,
   catalogRouter = defaultCatalogRouter,
+  recommendationRouter = defaultRecommendationRouter,
+  publicInquiriesRouter = defaultPublicInquiriesRouter,
 } = {}) {
   const app = express();
 
@@ -75,11 +84,17 @@ export function createApp({
     });
   });
 
+  mountOpenApiDocs(app);
+
   app.use('/api/v1/cars', publicCarsRouter);
+  app.use('/api/v1/recommendations', recommendationRouter);
+  app.use('/api/v1/inquiries', publicInquiriesRouter);
   app.use('/api/v1', catalogRouter);
 
   app.use('/api/v1/admin/auth', authRouter);
+  app.use('/api/v1/admin/dashboard', adminDashboardRouter);
   app.use('/api/v1/admin/cars', adminCarsRouter);
+  app.use('/api/v1/admin/inquiries', adminInquiriesRouter);
   app.use('/api/v1/admin', adminMediaRouter);
 
   app.use(notFoundHandler);

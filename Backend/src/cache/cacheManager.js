@@ -128,6 +128,16 @@ export class CacheManager {
     }
   }
 
+  async invalidateAdminDashboard() {
+    if (!this.#isAvailable()) return;
+    try {
+      await this.redis.incr(CACHE_NAMESPACES.ADMIN_DASH);
+    } catch (err) {
+      this.metrics.errors += 1;
+      this.logger.warn({ err: err.message }, 'Admin dashboard cache invalidation failed');
+    }
+  }
+
   getHitRatio() {
     const total = this.metrics.hits + this.metrics.misses;
     return total === 0 ? 0 : Number((this.metrics.hits / total).toFixed(4));

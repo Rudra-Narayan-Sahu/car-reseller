@@ -118,15 +118,15 @@ Before running migrations or starting Milestone 1 verification:
 **Goal:** Complete business features—weighted recommendation engine, admin KPIs, hybrid WhatsApp inquiry logging, and interactive OpenAPI documentation.
 
 ### Deliverables
-- [ ] `src/modules/recommendations/` (`GET /api/v1/recommendations` — configurable 40/25/20/15 weights, partial budget match, missing preference normalization, no-match fallback, cached pool)
-- [ ] `src/modules/dashboard/` (`GET /api/v1/admin/dashboard` — total/available/sold/draft counts, recent additions/updates, inquiry stats, isolated `admin` cache namespace)
-- [ ] `src/integrations/whatsapp/whatsappAdapter.js` & `src/modules/inquiries/`:
+- [x] `src/modules/recommendations/` (`GET /api/v1/recommendations` — configurable 40/25/20/15 weights, partial budget match, missing preference normalization, no-match fallback, cached pool)
+- [x] `src/modules/dashboard/` (`GET /api/v1/admin/dashboard` — total/available/sold/draft counts, recent additions/updates, inquiry stats, isolated `admin` cache namespace)
+- [x] `src/integrations/whatsapp/whatsappAdapter.js` & `src/modules/inquiries/`:
   - `POST /api/v1/inquiries/whatsapp` (verifies `PUBLISHED + AVAILABLE`, logs `customer_inquiries`, returns prefilled `wa.me` link)
   - `GET /api/v1/admin/inquiries`
-- [ ] `src/docs/openapi.js` + `GET /api/v1/docs` (Swagger UI generated from Zod schemas)
+- [x] `src/docs/openapi.js` + `GET /api/v1/docs` & `GET /api/v1/openapi.json` (Swagger UI generated from Zod v4 schemas)
 
 ### Verification Gate
-- Recommendation unit/integration tests pass all scoring & fallback branches; Swagger UI renders all public and admin schemas; WhatsApp inquiry returns `409` on sold cars.
+- [x] Unit & integration tests pass all recommendation scoring/fallback branches, WhatsApp `409`/`404` & phone masking, admin dashboard isolated cache & invalidation, and OpenAPI/Swagger UI rendering (`38/38` tests passing).
 
 ---
 
