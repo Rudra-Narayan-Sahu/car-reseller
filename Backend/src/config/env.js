@@ -56,7 +56,9 @@ function buildRawEnvInput(source = process.env) {
     JWT_ACCESS_EXPIRES_IN: source.JWT_ACCESS_EXPIRES_IN || '15m',
     REFRESH_TOKEN_TTL_DAYS: source.REFRESH_TOKEN_TTL_DAYS || '7',
     COOKIE_DOMAIN: source.COOKIE_DOMAIN || '',
-    CORS_ORIGINS: source.CORS_ORIGINS || 'http://localhost:5173',
+    CORS_ORIGINS:
+      source.CORS_ORIGINS ||
+      'http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174',
 
     CLOUDINARY_CLOUD_NAME: explicitCloudName || parsedCloudinary?.cloudName || '',
     CLOUDINARY_API_KEY: source.CLOUDINARY_API_KEY || parsedCloudinary?.apiKey || '',
