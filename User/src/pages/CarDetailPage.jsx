@@ -1,0 +1,696 @@
+import {
+  AlertCircle,
+  ArrowLeft,
+  Calculator,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  GitCompareArrows,
+  Heart,
+  Maximize2,
+  MessageCircle,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link, useParams } from 'react-router-dom';
+import { userApi } from '../api/userApi.js';
+import { CarCarousel } from '../components/CarCarousel.jsx';
+import { CarImageFrame } from '../components/CarImageFrame.jsx';
+import { Footer } from '../components/Footer.jsx';
+import { Navbar } from '../components/Navbar.jsx';
+import { WhatsappInquiryModal } from '../components/WhatsappInquiryModal.jsx';
+import { useCompare } from '../context/CompareContext.jsx';
+import { useWishlist } from '../context/WishlistContext.jsx';
+import { calculateEstimatedEmi, formatINR, formatKm, formatShortDate } from '../utils/formatters.js';
+import { getSafeWhatsappUrl } from '../utils/security.js';
+
+const TENURES = [24, 36, 48, 60];
+const INTEREST_RATES = [8.99, 9.75, 11.25];
+
+export function CarDetailPage() {
+  const { carIdOrSlug } = useParams();
+  const { isSaved, toggleSaved } = useWishlist();
+  const { isCompared, toggleCompare, compareCount, setCompareOpen } = useCompare();
+
+  const [car, setCar] = useState(null);
+  const [similarCars, setSimilarCars] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [selectedImageUrl, setSelectedImageUrl] = useState('');
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  // EMI Estimator state
+  const [downPaymentPct, setDownPaymentPct] = useState(20);
+  const [tenureMonths, setTenureMonths] = useState(48);
+  const [annualRate, setAnnualRate] = useState(9.75);
+
+  // Embedded WhatsApp form state
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [note, setNote] = useState('');
+  const [websiteHoneypot, setWebsiteHoneypot] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [inquiryError, setInquiryError] = useState('');
+  const [whatsappLink, setWhatsappLink] = useState('');
+  const lastSubmitAt = useRef(0);
+
+  // Modal state for Similar Cars WhatsApp CTA
+  const [modalCar, setModalCar] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    setWhatsappLink('');
+    setInquiryError('');
+
+    userApi
+      .getCarDetail(carIdOrSlug, { signal: controller.signal })
+      .then((res) => {
+        const detail = res.data;
+        setCar(detail);
+        const primaryUrl = detail?.images?.find((img) => img.isPrimary)?.url || detail?.images?.[0]?.url || detail?.primaryImage?.url || '';
+        setSelectedImageUrl(primaryUrl);
+
+        if (detail?.id) {
+          userApi
+            .getSimilarCars(detail.id, 6, { signal: controller.signal })
+            .then((simRes) => setSimilarCars(simRes.data || []))
+            .catch(() => setSimilarCars([]));
+        }
+      })
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          setError(err?.message || 'Vehicle not found or no longer available.');
+          setCar(null);
+        }
+      })
+      .finally(() => setLoading(false));
+
+    return () => controller.abort();
+  }, [carIdOrSlug]);
+
+  const gallery = useMemo(() => {
+    if (!car) return [];
+    if (Array.isArray(car.images) && car.images.length > 0) return car.images;
+    if (car.primaryImage?.url) return [{ id: 'primary', url: car.primaryImage.url, isPrimary: true }];
+    return [];
+  }, [car]);
+
+  const monthlyEmi = useMemo(
+    () => (car ? calculateEstimatedEmi(car.sellingPrice, { downPaymentPct, tenureMonths, annualRate }) : 0),
+    [car, downPaymentPct, tenureMonths, annualRate]
+  );
+
+  const selectedIndex = useMemo(() => {
+    if (gallery.length === 0) return 0;
+    const idx = gallery.findIndex((img) => img.url === selectedImageUrl);
+    return idx >= 0 ? idx : 0;
+  }, [gallery, selectedImageUrl]);
+
+  function stepGallery(delta) {
+    if (gallery.length <= 1) return;
+    const nextIdx = (selectedIndex + delta + gallery.length) % gallery.length;
+    setSelectedImageUrl(gallery[nextIdx].url);
+  }
+
+  useEffect(() => {
+    if (!lightboxOpen) return undefined;
+    function onKeyDown(e) {
+      if (e.key === 'Escape') setLightboxOpen(false);
+      if (e.key === 'ArrowRight') stepGallery(1);
+      if (e.key === 'ArrowLeft') stepGallery(-1);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxOpen, selectedIndex, gallery]);
+
+  async function handleDirectInquiry(e) {
+    e.preventDefault();
+    if (!car || car.availabilityStatus === 'SOLD') return;
+    const now = Date.now();
+    if (now - lastSubmitAt.current < 2000) return;
+    lastSubmitAt.current = now;
+
+    setInquiryError('');
+    setSubmitting(true);
+    try {
+      const res = await userApi.createWhatsappInquiry({
+        car_id: car.id,
+        customer_name: customerName.trim() || undefined,
+        customer_phone: customerPhone.trim() || undefined,
+        note: note.trim() || undefined,
+        website: websiteHoneypot,
+      });
+
+      const safeUrl = getSafeWhatsappUrl(res.data?.whatsappUrl);
+      if (!safeUrl) {
+        throw new Error('Invalid WhatsApp redirect URL returned by server.');
+      }
+
+      setWhatsappLink(safeUrl);
+      window.open(safeUrl, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      setInquiryError(err?.message || 'Unable to submit WhatsApp inquiry.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const isSold = car?.availabilityStatus === 'SOLD';
+  const saved = car ? isSaved(car.id) : false;
+  const compared = car ? isCompared(car.id) : false;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <Navbar />
+
+      <main className="flex-1 py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <Link
+            to="/cars"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B2559] hover:text-[#E63918] mb-5"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Back to Car Inventory</span>
+          </Link>
+
+          {loading ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div className="lg:col-span-7 h-[480px] rounded-3xl bg-white border border-slate-200 animate-pulse" />
+              <div className="lg:col-span-5 h-[480px] rounded-3xl bg-white border border-slate-200 animate-pulse" />
+            </div>
+          ) : error || !car ? (
+            <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center flex flex-col items-center gap-3">
+              <AlertCircle className="w-10 h-10 text-[#E63918]" aria-hidden="true" />
+              <h1 className="font-display text-2xl font-extrabold text-[#0B2559]">Vehicle Unavailable</h1>
+              <p className="text-sm text-slate-600 max-w-md">{error}</p>
+              <Link
+                to="/cars"
+                className="mt-2 px-6 py-2.5 rounded-full bg-[#0B2559] text-white text-xs font-bold"
+              >
+                Browse Available Inventory
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              {/* Left Column: Gallery & Verified Specs */}
+              <div className="lg:col-span-7 flex flex-col gap-6">
+                {/* SOLD Status Banner */}
+                {isSold && (
+                  <div className="rounded-2xl bg-red-50 border border-red-200 px-5 py-4 flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-[#E63918] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <p className="text-sm font-extrabold text-[#0B2559]">
+                        This vehicle has been marked as SOLD
+                        {car.soldAt ? ` (${formatShortDate(car.soldAt)})` : ''}
+                      </p>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        Direct links remain accessible for reference. Explore similar available vehicles below.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Main Image + API Thumbnails */}
+                <div className="bg-white border border-slate-200 rounded-3xl p-4 shadow-xs flex flex-col gap-3">
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => gallery.length > 0 && setLightboxOpen(true)}
+                      aria-label="Zoom vehicle photo"
+                      className="block w-full text-left cursor-zoom-in rounded-2xl overflow-hidden"
+                    >
+                      <CarImageFrame
+                        src={selectedImageUrl || car.primaryImage?.url}
+                        alt={car.name}
+                        loading="eager"
+                        className="w-full aspect-[16/10] rounded-2xl"
+                      />
+                    </button>
+                    {gallery.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setLightboxOpen(true)}
+                        aria-label="Open fullscreen gallery"
+                        className="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-[#0B2559]/80 hover:bg-[#0B2559] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer backdrop-blur-xs"
+                      >
+                        <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{gallery.length > 1 ? `View ${selectedIndex + 1}/${gallery.length}` : 'Zoom'}</span>
+                      </button>
+                    )}
+                    <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none">
+                      {car.category?.name && (
+                        <span className="px-3 py-1 rounded-full bg-[#FACC15] text-[#0B2559] text-xs font-extrabold uppercase">
+                          {car.category.name}
+                        </span>
+                      )}
+                      {car.isFeatured && (
+                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#0B2559] text-white text-xs font-bold">
+                          <Sparkles className="w-3.5 h-3.5 text-[#FACC15]" aria-hidden="true" />
+                          Featured
+                        </span>
+                      )}
+                      {isSold && (
+                        <span className="px-3 py-1 rounded-full bg-[#E63918] text-white text-xs font-extrabold uppercase">
+                          Sold
+                        </span>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleSaved(car.id)}
+                      aria-label={saved ? 'Remove car from wishlist' : 'Save car to wishlist'}
+                      className="absolute top-3 right-3 w-10 h-10 rounded-full bg-white/95 hover:bg-white shadow-md flex items-center justify-center text-slate-700 cursor-pointer"
+                    >
+                      <Heart className={`w-5 h-5 ${saved ? 'fill-[#E63918] text-[#E63918]' : ''}`} />
+                    </button>
+                  </div>
+
+                  {gallery.length > 1 && (
+                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
+                      {gallery.map((img, idx) => (
+                        <button
+                          key={img.id || idx}
+                          type="button"
+                          onClick={() => setSelectedImageUrl(img.url)}
+                          aria-label={`View photo ${idx + 1}`}
+                          className={`rounded-xl overflow-hidden border-2 cursor-pointer transition-all ${
+                            selectedImageUrl === img.url
+                              ? 'border-[#E63918] ring-2 ring-[#E63918]/20'
+                              : 'border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          <CarImageFrame src={img.url} alt="" className="w-full h-14 sm:h-16" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Complete Specifications Grid */}
+                <section className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col gap-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-display text-lg font-extrabold text-[#0B2559]">
+                      Verified Vehicle Specifications
+                    </h2>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                      API Verified Record
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {[
+                      {
+                        group: 'Basic Details',
+                        rows: [
+                          ['Brand', car.brand?.name],
+                          ['Model & Variant', [car.model, car.variant].filter(Boolean).join(' ')],
+                          ['Body Category', car.category?.name],
+                          ['Exterior Color', car.color || '—'],
+                        ],
+                      },
+                      {
+                        group: 'Engine & Performance',
+                        rows: [
+                          ['Fuel Type', car.fuelType?.name],
+                          ['Transmission', car.transmission?.name],
+                          ['Engine Capacity', car.engineCc ? `${car.engineCc} cc` : '—'],
+                          ['Mileage (Claimed)', car.mileageKmpl ? `${car.mileageKmpl} km/l` : '—'],
+                        ],
+                      },
+                      {
+                        group: 'Usage & Ownership',
+                        rows: [
+                          ['Manufacturing Year', car.manufacturingYear],
+                          ['Registration Year', car.registrationYear || '—'],
+                          ['Kilometers Driven', formatKm(car.kilometersDriven)],
+                          [
+                            'Ownership Count',
+                            car.ownershipCount ? `${car.ownershipCount} Owner${car.ownershipCount > 1 ? 's' : ''}` : '—',
+                          ],
+                        ],
+                      },
+                      {
+                        group: 'Registration & Status',
+                        rows: [
+                          ['Registration City', car.registrationCity || '—'],
+                          ['Registration State', car.registrationState || '—'],
+                          ['Availability', car.availabilityStatus],
+                          ['Published On', formatShortDate(car.publishedAt)],
+                        ],
+                      },
+                    ].map((section) => (
+                      <div key={section.group} className="rounded-2xl bg-slate-50 border border-slate-100 p-4">
+                        <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0B2559] mb-2.5">
+                          {section.group}
+                        </h3>
+                        <dl className="flex flex-col gap-2 text-xs">
+                          {section.rows.map(([label, val]) => (
+                            <div key={label} className="flex items-center justify-between gap-3">
+                              <dt className="text-slate-500 font-medium">{label}</dt>
+                              <dd className="font-bold text-slate-900 text-right tabular-nums">{val ?? '—'}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </div>
+                    ))}
+                  </div>
+
+                  {car.description && (
+                    <div className="pt-2 border-t border-slate-100">
+                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0B2559] mb-2">
+                        Listing Notes
+                      </h3>
+                      <p className="font-merriweather text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                        {car.description}
+                      </p>
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              {/* Right Column: Sticky Pricing, EMI & WhatsApp Concierge */}
+              <aside className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col gap-5">
+                <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm flex flex-col gap-5">
+                  <div>
+                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">
+                      {[car.manufacturingYear, formatKm(car.kilometersDriven), car.fuelType?.name, car.transmission?.name]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                    <h1 className="font-display text-2xl font-extrabold text-[#0B2559] mt-1">{car.name}</h1>
+                    {car.variant && <p className="text-sm text-slate-600 mt-0.5">{car.variant}</p>}
+                  </div>
+
+                  {/* Price Box */}
+                  <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                      Asking Price
+                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
+                      <span className="font-display text-3xl font-extrabold text-[#0B2559] tabular-nums">
+                        {formatINR(car.sellingPrice)}
+                      </span>
+                      <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+                        {car.isNegotiable ? 'Price Negotiable' : 'Fixed Price'}
+                      </span>
+                    </div>
+                    <div className="mt-3 pt-3 border-t border-slate-200/70 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleCompare(car)}
+                        aria-pressed={compared}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                          compared
+                            ? 'bg-[#0B2559] text-white'
+                            : 'bg-white border border-slate-300 text-[#0B2559] hover:border-[#0B2559]'
+                        }`}
+                      >
+                        {compared ? (
+                          <Check className="w-3.5 h-3.5 text-[#FACC15]" aria-hidden="true" />
+                        ) : (
+                          <GitCompareArrows className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
+                        <span>{compared ? 'Added to Compare' : 'Compare Vehicle'}</span>
+                      </button>
+                      {compareCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setCompareOpen(true)}
+                          className="text-xs font-bold text-[#E63918] hover:underline cursor-pointer"
+                        >
+                          Open Comparison ({compareCount}) →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Illustrative EMI Calculator */}
+                  <div className="rounded-2xl border border-slate-200 p-4 flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0B2559]">
+                        <Calculator className="w-4 h-4 text-[#E63918]" aria-hidden="true" />
+                        EMI Estimator ({annualRate}% p.a.*)
+                      </span>
+                      <span className="font-display text-lg font-extrabold text-[#E63918] tabular-nums">
+                        {formatINR(monthlyEmi)}/mo
+                      </span>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between text-xs text-slate-600 mb-1">
+                        <span>Down Payment ({downPaymentPct}%)</span>
+                        <span className="font-bold text-slate-900 tabular-nums">
+                          {formatINR((Number(car.sellingPrice) * downPaymentPct) / 100)}
+                        </span>
+                      </div>
+                      <input
+                        id="emi-down-payment"
+                        name="down_payment_pct"
+                        type="range"
+                        min={10}
+                        max={60}
+                        step={5}
+                        value={downPaymentPct}
+                        onChange={(e) => setDownPaymentPct(Number(e.target.value))}
+                        className="w-full accent-[#0B2559] cursor-pointer"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {TENURES.map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setTenureMonths(m)}
+                          className={`py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                            tenureMonths === m
+                              ? 'bg-[#0B2559] text-white'
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          }`}
+                        >
+                          {m}m
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-500 font-medium">Interest Rate:</span>
+                      <div className="flex items-center gap-1">
+                        {INTEREST_RATES.map((rate) => (
+                          <button
+                            key={rate}
+                            type="button"
+                            onClick={() => setAnnualRate(rate)}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold tabular-nums cursor-pointer ${
+                              annualRate === rate
+                                ? 'bg-[#E63918] text-white'
+                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                            }`}
+                          >
+                            {rate}%
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      *Illustrative loan estimate only; final terms depend on lender approval.
+                    </p>
+                  </div>
+
+                  {/* Direct WhatsApp Concierge Form */}
+                  <div className="pt-2 border-t border-slate-100">
+                    <h2 className="font-display text-base font-extrabold text-[#0B2559] mb-1">
+                      Contact Showroom on WhatsApp
+                    </h2>
+                    <p className="text-xs text-slate-500 mb-3">
+                      {isSold
+                        ? 'Inquiries are closed because this vehicle is sold.'
+                        : 'Send your interest with one click — opens prefilled WhatsApp chat.'}
+                    </p>
+
+                    {inquiryError && (
+                      <div className="mb-3 rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                        {inquiryError}
+                      </div>
+                    )}
+
+                    {whatsappLink ? (
+                      <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex flex-col gap-2.5 text-center">
+                        <p className="text-xs font-bold text-emerald-900">WhatsApp inquiry logged cleanly.</p>
+                        <a
+                          href={whatsappLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="py-2.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                        >
+                          <span>Open WhatsApp Chat</span>
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      </div>
+                    ) : (
+                      <form onSubmit={handleDirectInquiry} className="flex flex-col gap-2.5">
+                        {/* Hidden anti-spam honeypot */}
+                        <input
+                          type="text"
+                          name="website"
+                          tabIndex={-1}
+                          autoComplete="off"
+                          aria-hidden="true"
+                          value={websiteHoneypot}
+                          onChange={(e) => setWebsiteHoneypot(e.target.value)}
+                          className="hidden"
+                        />
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <input
+                            id="detail-customer-name"
+                            name="customer_name"
+                            type="text"
+                            maxLength={100}
+                            disabled={isSold}
+                            value={customerName}
+                            onChange={(e) => setCustomerName(e.target.value)}
+                            placeholder="Your Name (Optional)"
+                            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900"
+                          />
+                          <input
+                            id="detail-customer-phone"
+                            name="customer_phone"
+                            type="tel"
+                            maxLength={20}
+                            disabled={isSold}
+                            value={customerPhone}
+                            onChange={(e) => setCustomerPhone(e.target.value)}
+                            placeholder="Mobile (Optional)"
+                            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900"
+                          />
+                        </div>
+
+                        <textarea
+                          id="detail-inquiry-note"
+                          name="note"
+                          rows={2}
+                          maxLength={300}
+                          disabled={isSold}
+                          value={note}
+                          onChange={(e) => setNote(e.target.value)}
+                          placeholder="Ask about inspection, test drive or final offer..."
+                          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900"
+                        />
+
+                        <p className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                          Phone numbers are masked before storing; no login required.
+                        </p>
+
+                        <button
+                          type="submit"
+                          disabled={isSold || submitting}
+                          className="mt-1 py-3 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500 text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                          <span>{isSold ? 'Vehicle Sold' : submitting ? 'Connecting...' : 'Enquire on WhatsApp'}</span>
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                </div>
+              </aside>
+            </div>
+          )}
+        </div>
+
+        {/* Similar Cars (Strictly from /cars/:id/similar) */}
+        {car && similarCars.length > 0 && (
+          <div className="mt-10">
+            <CarCarousel
+              eyebrow="You Might Also Consider"
+              title="Similar Cars in Category"
+              actionLabel="Browse More →"
+              actionTo={`/cars?category=${encodeURIComponent(car.category?.slug || '')}`}
+              cars={similarCars}
+              onWhatsappClick={setModalCar}
+              sectionBg="bg-white"
+            />
+          </div>
+        )}
+      </main>
+
+      <Footer />
+
+      <WhatsappInquiryModal car={modalCar} onClose={() => setModalCar(null)} />
+
+      {/* Fullscreen Photo Gallery Lightbox */}
+      {lightboxOpen &&
+        gallery.length > 0 &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Vehicle photo gallery lightbox"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setLightboxOpen(false);
+            }}
+            className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4"
+          >
+            <div className="w-full max-w-5xl flex items-center justify-between text-white pb-3">
+              <div className="min-w-0">
+                <p className="font-display text-sm sm:text-base font-bold truncate">{car?.name}</p>
+                <p className="text-xs text-slate-300 tabular-nums">
+                  Photo {selectedIndex + 1} of {gallery.length}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                aria-label="Close photo gallery"
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="relative w-full max-w-5xl flex items-center justify-center">
+              {gallery.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => stepGallery(-1)}
+                  aria-label="Previous vehicle photo"
+                  className="absolute left-2 sm:left-4 z-10 p-2.5 rounded-full bg-black/60 hover:bg-black/80 text-white cursor-pointer"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+              )}
+              <CarImageFrame
+                src={gallery[selectedIndex]?.url}
+                alt={car?.name}
+                loading="eager"
+                imgClassName="w-full h-full object-contain bg-black"
+                className="w-full max-h-[75vh] aspect-[16/10] rounded-2xl bg-black"
+              />
+              {gallery.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => stepGallery(1)}
+                  aria-label="Next vehicle photo"
+                  className="absolute right-2 sm:right-4 z-10 p-2.5 rounded-full bg-black/60 hover:bg-black/80 text-white cursor-pointer"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </button>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+}

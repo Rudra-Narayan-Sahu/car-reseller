@@ -1,0 +1,107 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { CarCard } from './CarCard.jsx';
+
+export function CarCarousel({
+  eyebrow,
+  title,
+  actionLabel,
+  actionTo,
+  cars = [],
+  loading = false,
+  emptyMessage = 'No vehicles available right now.',
+  onWhatsappClick,
+  sectionBg = 'bg-white',
+}) {
+  const trackRef = useRef(null);
+
+  function scrollByCard(direction) {
+    if (!trackRef.current) return;
+    trackRef.current.scrollBy({
+      left: direction * 340,
+      behavior: 'smooth',
+    });
+  }
+
+  return (
+    <section className={`${sectionBg} py-12 border-t border-slate-100`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <div>
+            {eyebrow && (
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#E63918] mb-1">
+                {eyebrow}
+              </p>
+            )}
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B2559]">{title}</h2>
+          </div>
+
+          <div className="flex items-center gap-2.5 self-start sm:self-auto">
+            {cars.length > 0 && (
+              <div className="hidden sm:flex items-center gap-1.5 mr-1">
+                <button
+                  type="button"
+                  onClick={() => scrollByCard(-1)}
+                  aria-label={`Scroll ${title} left`}
+                  className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:border-[#0B2559] flex items-center justify-center text-[#0B2559] cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollByCard(1)}
+                  aria-label={`Scroll ${title} right`}
+                  className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:border-[#0B2559] flex items-center justify-center text-[#0B2559] cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {actionTo && actionLabel && (
+              <Link
+                to={actionTo}
+                className="px-4 py-2 rounded-full bg-[#0B2559] hover:bg-[#12367E] text-white text-xs font-bold transition-colors"
+              >
+                {actionLabel}
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="flex gap-5 overflow-hidden">
+            {[1, 2, 3, 4].map((n) => (
+              <div
+                key={n}
+                className="w-[295px] sm:w-[310px] shrink-0 h-[390px] rounded-2xl bg-slate-100 border border-slate-200 animate-pulse"
+              />
+            ))}
+          </div>
+        ) : cars.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-10 text-center text-sm text-slate-500">
+            {emptyMessage}
+          </div>
+        ) : (
+          <>
+            <div
+              ref={trackRef}
+              role="region"
+              aria-roledescription="carousel"
+              aria-label={title}
+              className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-2 no-scrollbar"
+            >
+              {cars.map((car) => (
+                <CarCard key={car.id} car={car} compact onWhatsappClick={onWhatsappClick} />
+              ))}
+            </div>
+            <p className="sm:hidden mt-2 text-[11px] text-slate-500 font-medium">
+              Swipe left or right to compare cars · {cars.length} vehicle{cars.length === 1 ? '' : 's'}
+            </p>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

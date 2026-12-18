@@ -139,13 +139,13 @@ export function AdminLoginPage() {
               <span className="text-[13px] text-on-surface-variant">Keep me signed in</span>
             </label>
 
-            <button
+            {/* <button
               type="button"
               onClick={() => setShowForgotModal(true)}
               className="text-[13px] font-medium text-primary hover:underline focus:outline-none"
             >
               Forgot password?
-            </button>
+            </button> */}
           </div>
 
           <button

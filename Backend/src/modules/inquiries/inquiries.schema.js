@@ -1,10 +1,18 @@
 import { z } from 'zod';
 
+function stripControlChars(value) {
+  if (value === null || value === undefined) return value;
+  const cleaned = String(value).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  return cleaned || null;
+}
+
 export const createWhatsappInquirySchema = z.object({
   car_id: z.coerce.number().int().positive(),
-  customer_name: z.string().trim().min(1).max(100).optional().nullable(),
-  customer_phone: z.string().trim().min(7).max(20).optional().nullable(),
-  note: z.string().trim().min(1).max(300).optional().nullable(),
+  customer_name: z.preprocess(stripControlChars, z.string().min(1).max(100).optional().nullable()),
+  customer_phone: z.preprocess(stripControlChars, z.string().min(7).max(20).optional().nullable()),
+  note: z.preprocess(stripControlChars, z.string().min(1).max(300).optional().nullable()),
+  // Honeypot field: must remain empty when submitted by real buyers
+  website: z.string().max(0, 'Invalid inquiry submission').optional().default(''),
 });
 
 export const adminInquiriesQuerySchema = z.object({

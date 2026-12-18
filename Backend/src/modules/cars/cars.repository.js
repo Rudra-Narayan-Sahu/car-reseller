@@ -79,9 +79,16 @@ function applyPublicAvailableGate(qb) {
     .whereNull('c.deleted_at');
 }
 
+export function escapeLikePattern(value) {
+  return String(value || '')
+    .trim()
+    .replace(/[\\%_]/g, '\\$&');
+}
+
 export function applyPublicFilters(qb, filters = {}) {
   applyPublicAvailableGate(qb);
 
+  if (filters.featured === true) qb.andWhere('c.is_featured', true);
   if (filters.minPrice !== undefined) qb.andWhere('c.selling_price', '>=', filters.minPrice);
   if (filters.maxPrice !== undefined) qb.andWhere('c.selling_price', '<=', filters.maxPrice);
 
@@ -102,13 +109,16 @@ export function applyPublicFilters(qb, filters = {}) {
   if (filters.maxKm !== undefined) qb.andWhere('c.kilometers_driven', '<=', filters.maxKm);
 
   if (filters.q) {
-    const pattern = `%${filters.q.trim()}%`;
-    qb.andWhere(function searchClause() {
-      this.where('c.name', 'like', pattern)
-        .orWhere('c.model', 'like', pattern)
-        .orWhere('c.variant', 'like', pattern)
-        .orWhere('b.name', 'like', pattern);
-    });
+    const escaped = escapeLikePattern(filters.q);
+    if (escaped) {
+      const pattern = `%${escaped}%`;
+      qb.andWhere(function searchClause() {
+        this.where('c.name', 'like', pattern)
+          .orWhere('c.model', 'like', pattern)
+          .orWhere('c.variant', 'like', pattern)
+          .orWhere('b.name', 'like', pattern);
+      });
+    }
   }
 
   return qb;
@@ -247,12 +257,15 @@ export const carsRepository = {
       if (filters.publicationStatus) qb.andWhere('c.publication_status', filters.publicationStatus);
       if (filters.availabilityStatus) qb.andWhere('c.availability_status', filters.availabilityStatus);
       if (filters.q) {
-        const pattern = `%${filters.q.trim()}%`;
-        qb.andWhere(function searchClause() {
-          this.where('c.name', 'like', pattern)
-            .orWhere('c.model', 'like', pattern)
-            .orWhere('b.name', 'like', pattern);
-        });
+        const escaped = escapeLikePattern(filters.q);
+        if (escaped) {
+          const pattern = `%${escaped}%`;
+          qb.andWhere(function searchClause() {
+            this.where('c.name', 'like', pattern)
+              .orWhere('c.model', 'like', pattern)
+              .orWhere('b.name', 'like', pattern);
+          });
+        }
       }
       return qb;
     };

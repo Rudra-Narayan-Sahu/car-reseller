@@ -85,6 +85,10 @@ const publicCarsFilterShape = {
   min_year: z.coerce.number().int().min(1980).max(maxYear).optional(),
   max_year: z.coerce.number().int().min(1980).max(maxYear).optional(),
   max_km: z.coerce.number().int().min(0).optional(),
+  featured: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
   sort: z.enum(['newest', 'price_asc', 'price_desc', 'year_desc', 'km_asc']).optional().default('newest'),
 };
 

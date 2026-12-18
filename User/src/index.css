@@ -1,28 +1,69 @@
 @import "tailwindcss";
 
 @theme {
+  --color-navy: #0B2559;
+  --color-navy-deep: #06183D;
+  --color-navy-mid: #12367E;
+  --color-accent: #E63918;
+  --color-accent-hover: #C82E11;
+  --color-gold: #FACC15;
   --color-brand-orange: #F04B27;
   --color-brand-coral: #FF795C;
-  --color-primary: #B72400;
-  --color-primary-hover: #961D00;
+  --color-primary: #E63918;
+  --color-primary-hover: #C82E11;
   --color-on-primary: #FFFFFF;
-  --color-primary-container: #FFEDE9;
+  --color-primary-container: #FEF2F2;
   --color-surface: #FFFFFF;
-  --color-surface-canvas: #FAFAF9;
-  --color-surface-container: #F4F4F2;
-  --color-on-surface: #191919;
-  --color-on-surface-variant: #595959;
-  --color-outline: #EEEEEE;
-  --color-outline-strong: #D4D4D4;
+  --color-surface-canvas: #F8FAFC;
+  --color-surface-container: #F1F5F9;
+  --color-on-surface: #0B2559;
+  --color-on-surface-variant: #475569;
+  --color-outline: #E2E8F0;
+  --color-outline-strong: #CBD5E1;
 
-  --font-headline: "Inter", system-ui, -apple-system, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Rubik", system-ui, -apple-system, sans-serif;
+  --font-display: "Rubik", system-ui, -apple-system, sans-serif;
+  --font-headline: "Rubik", system-ui, -apple-system, sans-serif;
+  --font-body: "Rubik", system-ui, -apple-system, sans-serif;
+  --font-editorial: "Merriweather", "Source Serif 4", Georgia, serif;
 }
 
 @layer base {
   body {
     font-family: var(--font-body);
-    background-color: var(--color-surface-canvas);
-    color: var(--color-on-surface);
+    font-optical-sizing: auto;
+    background-color: var(--color-surface);
+    color: #0f172a;
   }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display,
+  .font-headline {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+  }
+}
+
+.font-rubik {
+  font-family: "Rubik", sans-serif;
+  font-optical-sizing: auto;
+  font-style: normal;
+}
+
+.font-merriweather {
+  font-family: "Merriweather", serif;
+  font-optical-sizing: auto;
+  font-style: normal;
+  font-variation-settings: "wdth" 100;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

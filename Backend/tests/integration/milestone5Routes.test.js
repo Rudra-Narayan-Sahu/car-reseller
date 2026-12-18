@@ -267,15 +267,24 @@ describe('Milestone 5 HTTP Integration (Recommendations, Dashboard, WhatsApp & O
     });
     expect(dash1.body.data.inquiries.totalInquiries).toBe(0);
 
+    // Honeypot filled by spam bot -> rejected with 400
+    const botRes = await request(app).post('/api/v1/inquiries/whatsapp').send({
+      car_id: 101,
+      customer_name: 'Spam Bot',
+      website: 'https://spam.example.com',
+    });
+    expect(botRes.status).toBe(400);
+
     // Available car inquiry -> 201 + wa.me URL + invalidates dashboard cache
     const okRes = await request(app).post('/api/v1/inquiries/whatsapp').send({
       car_id: 101,
-      customer_name: 'Rohan',
+      customer_name: 'Rohan\r\nInjected',
       customer_phone: '+91 9876543210',
-      note: 'Interested in inspection',
+      note: 'Interested in\n\x00inspection',
     });
     expect(okRes.status).toBe(201);
     expect(okRes.body.data.whatsappUrl).toContain('https://wa.me/919876543210?text=');
+    expect(okRes.body.data.whatsappUrl).not.toContain('%0D%0A');
 
     // Admin reads inquiries with masked phone
     const listInq = await request(app)

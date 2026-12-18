@@ -1,6 +1,6 @@
 import knex from 'knex';
 import { describe, expect, it } from 'vitest';
-import { carsRepository } from '../../src/modules/cars/cars.repository.js';
+import { carsRepository, escapeLikePattern } from '../../src/modules/cars/cars.repository.js';
 
 const mockKnex = knex({ client: 'mysql2' });
 
@@ -35,5 +35,17 @@ describe('carsRepository SQL generation (Phase 7)', () => {
     const qb = carsRepository.buildPublicListQuery(mockKnex, {}, { sort: 'DROP TABLE cars;--' });
     const { sql } = qb.toSQL();
     expect(sql).toContain('order by `c`.`published_at` desc, `c`.`id` desc');
+  });
+
+  it('escapes SQL LIKE wildcards and filters featured cars when requested', () => {
+    expect(escapeLikePattern('100%_test\\car')).toBe('100\\%\\_test\\\\car');
+    const qb = carsRepository.buildPublicListQuery(mockKnex, {
+      featured: true,
+      q: '100%_SUV',
+    });
+    const { sql, bindings } = qb.toSQL();
+    expect(sql).toContain('`c`.`is_featured` = ?');
+    expect(bindings).toContain(true);
+    expect(bindings).toContain('%100\\%\\_SUV%');
   });
 });

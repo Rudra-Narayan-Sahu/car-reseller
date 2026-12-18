@@ -15,11 +15,14 @@ function normalizeApiBase(raw) {
 
 const API_BASE = normalizeApiBase(import.meta.env.VITE_API_BASE_URL);
 
-async function publicRequest(path, { method = 'GET', body = undefined } = {}) {
+async function publicRequest(path, { method = 'GET', body = undefined, signal = undefined } = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
     method,
+    // Public customer storefront is stateless: never transmit cookies or admin credentials
+    credentials: 'omit',
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
+    signal,
   });
 
   const payload = await res.json().catch(() => null);
@@ -41,14 +44,17 @@ function buildQuery(params = {}) {
 }
 
 export const userApi = {
-  listCars: (params = {}) => publicRequest(`/cars${buildQuery(params)}`),
-  getFeaturedCars: (limit = 8) => publicRequest(`/cars/featured?limit=${limit}`),
-  searchCars: (params = {}) => publicRequest(`/cars/search${buildQuery(params)}`),
-  getCarDetail: (idOrSlug) => publicRequest(`/cars/${encodeURIComponent(idOrSlug)}`),
-  getSimilarCars: (carId, limit = 4) => publicRequest(`/cars/${carId}/similar?limit=${limit}`),
-  getCategories: () => publicRequest('/categories'),
-  getBrands: (withCounts = false) => publicRequest(`/brands?with_counts=${withCounts}`),
-  getFiltersMetadata: () => publicRequest('/filters/metadata'),
-  getRecommendations: (params = {}) => publicRequest(`/recommendations${buildQuery(params)}`),
+  listCars: (params = {}, options = {}) => publicRequest(`/cars${buildQuery(params)}`, options),
+  getFeaturedCars: (limit = 8, options = {}) => publicRequest(`/cars/featured?limit=${limit}`, options),
+  searchCars: (params = {}, options = {}) => publicRequest(`/cars/search${buildQuery(params)}`, options),
+  getCarDetail: (idOrSlug, options = {}) =>
+    publicRequest(`/cars/${encodeURIComponent(String(idOrSlug))}`, options),
+  getSimilarCars: (carId, limit = 4, options = {}) =>
+    publicRequest(`/cars/${encodeURIComponent(String(carId))}/similar?limit=${limit}`, options),
+  getCategories: (options = {}) => publicRequest('/categories', options),
+  getBrands: (withCounts = false, options = {}) => publicRequest(`/brands?with_counts=${withCounts}`, options),
+  getFiltersMetadata: (options = {}) => publicRequest('/filters/metadata', options),
+  getRecommendations: (params = {}, options = {}) =>
+    publicRequest(`/recommendations${buildQuery(params)}`, options),
   createWhatsappInquiry: (payload) => publicRequest('/inquiries/whatsapp', { method: 'POST', body: payload }),
 };
