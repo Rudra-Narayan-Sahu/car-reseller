@@ -1,5 +1,6 @@
 import { AlertCircle, ExternalLink, MessageCircle, ShieldCheck, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { userApi } from '../api/userApi.js';
 import { formatINR } from '../utils/formatters.js';
 import { getSafeWhatsappUrl } from '../utils/security.js';
@@ -14,7 +15,21 @@ export function WhatsappInquiryModal({ car, onClose }) {
   const [whatsappLink, setWhatsappLink] = useState('');
   const lastSubmitAt = useRef(0);
 
-  if (!car) return null;
+  useEffect(() => {
+    setError('');
+    setWhatsappLink('');
+  }, [car?.id]);
+
+  useEffect(() => {
+    if (!car) return undefined;
+    function onKeyDown(e) {
+      if (e.key === 'Escape') onClose?.();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [car, onClose]);
+
+  if (!car || typeof document === 'undefined') return null;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -47,24 +62,27 @@ export function WhatsappInquiryModal({ car, onClose }) {
     }
   }
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="wa-modal-title"
-      className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[1px] flex items-center justify-center p-4 animate-modal-backdrop"
     >
-      <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
+      <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4 animate-modal-panel">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
               <MessageCircle className="w-3 h-3" aria-hidden="true" />
               M/S Mahaveer Motors Concierge
             </span>
-            <h2 id="wa-modal-title" className="font-display text-lg font-extrabold text-[#0B2559] mt-1.5">
+            <h2 id="wa-modal-title" className="font-display text-lg font-bold text-[#0B2559] mt-1.5 leading-snug">
               Enquire on WhatsApp
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5 tabular-nums">
               {car.name} · {formatINR(car.sellingPrice)}
             </p>
           </div>
@@ -72,7 +90,7 @@ export function WhatsappInquiryModal({ car, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Close inquiry dialog"
-            className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
+            className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -95,7 +113,7 @@ export function WhatsappInquiryModal({ car, onClose }) {
               href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="py-2.5 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2"
+              className="min-h-[42px] py-2.5 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all"
             >
               <span>Open WhatsApp Chat</span>
               <ExternalLink className="w-4 h-4" aria-hidden="true" />
@@ -115,7 +133,7 @@ export function WhatsappInquiryModal({ car, onClose }) {
               className="hidden"
             />
 
-            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
               Your Name (Optional)
               <input
                 id="modal-customer-name"
@@ -125,11 +143,11 @@ export function WhatsappInquiryModal({ car, onClose }) {
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="e.g. Rohan Sharma"
-                className="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0B2559]"
+                className="min-h-[40px] rounded-xl border border-slate-300 bg-slate-50/70 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors"
               />
             </label>
 
-            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
               Mobile Number (Optional)
               <input
                 id="modal-customer-phone"
@@ -139,11 +157,11 @@ export function WhatsappInquiryModal({ car, onClose }) {
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="e.g. +91 98XXXXXXXX"
-                className="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0B2559]"
+                className="min-h-[40px] rounded-xl border border-slate-300 bg-slate-50/70 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors tabular-nums"
               />
             </label>
 
-            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
               Message Note (Optional)
               <textarea
                 id="modal-inquiry-note"
@@ -153,7 +171,7 @@ export function WhatsappInquiryModal({ car, onClose }) {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Preferred time for inspection or test drive..."
-                className="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#0B2559]"
+                className="rounded-xl border border-slate-300 bg-slate-50/70 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors"
               />
             </label>
 
@@ -165,7 +183,7 @@ export function WhatsappInquiryModal({ car, onClose }) {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-1 py-3 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="mt-1 min-h-[44px] py-2.5 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               <MessageCircle className="w-4 h-4" aria-hidden="true" />
               <span>{submitting ? 'Preparing Chat...' : 'Continue to WhatsApp'}</span>
@@ -173,6 +191,7 @@ export function WhatsappInquiryModal({ car, onClose }) {
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

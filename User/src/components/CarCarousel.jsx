@@ -25,16 +25,16 @@ export function CarCarousel({
   }
 
   return (
-    <section className={`${sectionBg} py-12 border-t border-slate-100`}>
+    <section className={`${sectionBg} py-10 sm:py-12 border-t border-slate-100`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
             {eyebrow && (
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#E63918] mb-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#E63918] mb-1">
                 {eyebrow}
               </p>
             )}
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B2559]">{title}</h2>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0B2559] tracking-tight">{title}</h2>
           </div>
 
           <div className="flex items-center gap-2.5 self-start sm:self-auto">
@@ -44,7 +44,7 @@ export function CarCarousel({
                   type="button"
                   onClick={() => scrollByCard(-1)}
                   aria-label={`Scroll ${title} left`}
-                  className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:border-[#0B2559] flex items-center justify-center text-[#0B2559] cursor-pointer"
+                  className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 hover:border-[#0B2559] active:scale-95 flex items-center justify-center text-[#0B2559] transition-all cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -52,7 +52,7 @@ export function CarCarousel({
                   type="button"
                   onClick={() => scrollByCard(1)}
                   aria-label={`Scroll ${title} right`}
-                  className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:border-[#0B2559] flex items-center justify-center text-[#0B2559] cursor-pointer"
+                  className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 hover:border-[#0B2559] active:scale-95 flex items-center justify-center text-[#0B2559] transition-all cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -62,7 +62,7 @@ export function CarCarousel({
             {actionTo && actionLabel && (
               <Link
                 to={actionTo}
-                className="px-4 py-2 rounded-full bg-[#0B2559] hover:bg-[#12367E] text-white text-xs font-bold transition-colors"
+                className="min-h-[36px] px-4 py-2 rounded-full bg-[#0B2559] hover:bg-[#12367E] active:scale-[0.99] text-white text-xs font-semibold inline-flex items-center transition-all"
               >
                 {actionLabel}
               </Link>
@@ -97,7 +97,7 @@ export function CarCarousel({
               ))}
             </div>
             <p className="sm:hidden mt-2 text-[11px] text-slate-500 font-medium">
-              Swipe left or right to compare cars · {cars.length} vehicle{cars.length === 1 ? '' : 's'}
+              Swipe left or right to browse cars · {cars.length} vehicle{cars.length === 1 ? '' : 's'}
             </p>
           </>
         )}

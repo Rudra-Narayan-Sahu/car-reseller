@@ -10,11 +10,11 @@ export function AboutPage() {
 
       <section className="bg-gradient-to-r from-[#06183D] to-[#0B2559] text-white py-12">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col gap-3">
-          <span className="self-start inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FACC15] text-[#0B2559] text-xs font-extrabold uppercase">
-            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+          <span className="self-start inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#06183D] text-[#FFFFFF] text-xs font-bold uppercase tracking-wide">
+          
             About M/S Mahaveer Motors
           </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
             Built Around Verified Specs, Real Photos &amp; Direct Concierge.
           </h1>
           <p className="font-merriweather text-sm text-slate-200 max-w-2xl leading-relaxed">
@@ -41,22 +41,22 @@ export function AboutPage() {
               desc: 'Reach the seller directly from any car card or detail view with prefilled vehicle details.',
             },
           ].map((card) => (
-            <div key={card.title} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 mb-3" aria-hidden="true" />
-              <h2 className="font-display text-base font-extrabold text-[#0B2559]">{card.title}</h2>
+            <div key={card.title} className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs hover:shadow-sm transition-shadow">
+              {/* <CheckCircle2 className="w-5 h-5 text-emerald-600 mb-3" aria-hidden="true" /> */}
+              <h2 className="font-display text-base font-bold text-[#0B2559]">{card.title}</h2>
               <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{card.desc}</p>
             </div>
           ))}
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-lg font-extrabold text-[#0B2559]">Ready to explore verified cars?</h2>
+            <h2 className="font-display text-lg font-bold text-[#0B2559]">Ready to explore verified cars?</h2>
             <p className="text-xs text-slate-600 mt-0.5">Filter live listings or test our budget advisor on the homepage.</p>
           </div>
           <Link
             to="/cars"
-            className="px-6 py-2.5 rounded-full bg-[#E63918] hover:bg-[#C82E11] text-white text-xs font-extrabold shrink-0"
+            className="min-h-[40px] px-6 py-2.5 rounded-full bg-[#E63918] hover:bg-[#C82E11] active:scale-[0.99] text-white text-xs font-semibold inline-flex items-center transition-all shrink-0"
           >
             Browse Inventory
           </Link>

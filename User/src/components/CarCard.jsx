@@ -12,12 +12,12 @@ export function CarCard({ car, onWhatsappClick, compact = false }) {
 
   return (
     <article
-      className={`group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col ${
+      className={`group bg-white border border-slate-200/90 hover:border-slate-300 rounded-2xl overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col ${
         compact ? 'w-[295px] sm:w-[310px] shrink-0 snap-start' : 'w-full'
       }`}
     >
       {/* Image Frame (Strictly API Image Only) */}
-      <div className="relative aspect-[16/10] bg-slate-100">
+      <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
         <Link to={`/cars/${encodeURIComponent(car.slug || car.id)}`} className="block w-full h-full">
           <CarImageFrame
             src={car.primaryImage?.url}
@@ -32,28 +32,28 @@ export function CarCard({ car, onWhatsappClick, compact = false }) {
       <div className="p-4 flex-1 flex flex-col justify-between gap-3">
         <div>
           <Link to={`/cars/${encodeURIComponent(car.slug || car.id)}`}>
-            <h3 className="font-display font-bold text-base text-[#0B2559] group-hover:text-[#E63918] transition-colors line-clamp-1">
+            <h3 className="font-display font-bold text-base leading-snug text-[#0B2559] group-hover:text-[#E63918] transition-colors line-clamp-1">
               {car.name}
             </h3>
           </Link>
           <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
-            {[car.variant, car.category?.name].filter(Boolean).join(' · ')}
+            {[car.variant, car.category?.name].filter(Boolean).join(' · ') || '\u00A0'}
           </p>
 
           {/* Spec Chips */}
           <div className="mt-3 flex flex-wrap gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 text-slate-700 px-2 py-1 text-[11px] font-semibold tabular-nums">
+            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100/90 text-slate-700 px-2.5 py-1 text-[11px] font-medium tabular-nums">
               <Gauge className="w-3 h-3 text-slate-500" aria-hidden="true" />
               {formatKm(car.kilometersDriven)}
             </span>
             {car.fuelType?.name && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 text-slate-700 px-2 py-1 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100/90 text-slate-700 px-2.5 py-1 text-[11px] font-medium">
                 <Fuel className="w-3 h-3 text-slate-500" aria-hidden="true" />
                 {car.fuelType.name}
               </span>
             )}
             {car.transmission?.name && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 text-slate-700 px-2 py-1 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100/90 text-slate-700 px-2.5 py-1 text-[11px] font-medium">
                 <Settings2 className="w-3 h-3 text-slate-500" aria-hidden="true" />
                 {car.transmission.name}
               </span>
@@ -62,19 +62,19 @@ export function CarCard({ car, onWhatsappClick, compact = false }) {
         </div>
 
         {/* Pricing + Dual Action Footer */}
-        <div className="pt-2 border-t border-slate-100 flex flex-col gap-3">
+        <div className="pt-2.5 border-t border-slate-100 flex flex-col gap-3">
           <div>
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-display font-extrabold text-xl text-[#0B2559] tabular-nums">
+              <span className="font-display font-bold text-xl text-[#0B2559] tabular-nums">
                 {formatINR(car.sellingPrice)}
               </span>
-              <span className="text-[11px] font-semibold text-slate-500">
+              <span className="text-[11px] font-medium text-slate-500">
                 {car.isNegotiable ? 'Negotiable' : 'Fixed Price'}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 mt-1">
               {estEmi > 0 ? (
-                <p className="text-[11px] font-semibold text-emerald-700 tabular-nums">
+                <p className="text-[11px] font-medium text-emerald-700 tabular-nums">
                   Est. EMI from {formatINR(estEmi)}/mo*
                 </p>
               ) : (
@@ -84,7 +84,7 @@ export function CarCard({ car, onWhatsappClick, compact = false }) {
                 type="button"
                 onClick={() => toggleCompare(car)}
                 aria-pressed={compared}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer shrink-0 ${
                   compared
                     ? 'bg-[#0B2559] text-white'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-[#0B2559]'
@@ -103,7 +103,7 @@ export function CarCard({ car, onWhatsappClick, compact = false }) {
           <div className="grid grid-cols-2 gap-2">
             <Link
               to={`/cars/${encodeURIComponent(car.slug || car.id)}`}
-              className="py-2 px-3 rounded-full border border-[#0B2559] text-[#0B2559] hover:bg-[#0B2559] hover:text-white text-xs font-bold text-center transition-colors"
+              className="min-h-[38px] py-2 px-3 rounded-full border border-[#0B2559] text-[#0B2559] hover:bg-[#0B2559] hover:text-white active:scale-[0.99] text-xs font-semibold inline-flex items-center justify-center transition-all"
             >
               View Details
             </Link>
@@ -111,7 +111,7 @@ export function CarCard({ car, onWhatsappClick, compact = false }) {
               type="button"
               disabled={isSold}
               onClick={() => onWhatsappClick?.(car)}
-              className="py-2 px-3 rounded-full bg-[#E63918] hover:bg-[#C82E11] disabled:bg-slate-200 disabled:text-slate-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              className="min-h-[38px] py-2 px-3 rounded-full bg-[#E63918] hover:bg-[#C82E11] active:scale-[0.99] disabled:bg-slate-200 disabled:text-slate-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:cursor-not-allowed"
             >
               <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{isSold ? 'Sold' : 'WhatsApp'}</span>

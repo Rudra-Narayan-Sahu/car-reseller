@@ -1,4 +1,3 @@
-import { Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SHOWROOM_INFO } from '../config/showroom.js';
 import { BrandLogo } from './BrandLogo.jsx';
@@ -13,10 +12,10 @@ export function Footer() {
           <Link to="/" className="inline-flex items-center gap-2.5">
             <BrandLogo size="md" />
             <div>
-              <p className="font-display text-base font-extrabold text-white leading-tight">
+              <p className="font-display text-base font-bold text-white leading-tight">
                 {SHOWROOM_INFO.brandName}
               </p>
-              <p className="text-[11px] font-semibold text-[#FACC15]">
+              <p className="text-[11px] font-medium text-[#FACC15] mt-0.5">
                 {SHOWROOM_INFO.tagline}
               </p>
             </div>
@@ -46,8 +45,8 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link to="/#advisor" className="hover:text-white transition-colors">
-                Smart Car Advisor
+              <Link to="/#quick-search" className="hover:text-white transition-colors">
+                Quick Car Search
               </Link>
             </li>
           </ul>
@@ -56,12 +55,10 @@ export function Footer() {
         <div>
           <h3 className="font-display text-sm font-bold text-white mb-3">Showroom Contact</h3>
           <ul className="flex flex-col gap-2.5 text-xs text-slate-300/90">
-            <li className="flex items-start gap-2">
-              <MapPin className="w-4 h-4 text-[#FACC15] shrink-0 mt-0.5" aria-hidden="true" />
+            <li>
               <span>{SHOWROOM_INFO.address}</span>
             </li>
-            <li className="flex items-start gap-2">
-              <Phone className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <li>
               <div className="flex flex-wrap gap-x-2 gap-y-1">
                 {SHOWROOM_INFO.phones.map((p, idx) => (
                   <span key={p.tel}>
@@ -73,8 +70,7 @@ export function Footer() {
                 ))}
               </div>
             </li>
-            <li className="flex items-center gap-2">
-              <Mail className="w-4 h-4 text-[#FACC15] shrink-0" aria-hidden="true" />
+            <li>
               <a href={`mailto:${SHOWROOM_INFO.email}`} className="hover:text-white transition-colors">
                 {SHOWROOM_INFO.email}
               </a>
@@ -84,7 +80,7 @@ export function Footer() {
 
         <div>
           <h3 className="font-display text-sm font-bold text-white mb-3">Trust &amp; Governance</h3>
-          <ul className="flex flex-col gap-2 text-xs mb-3">
+          <ul className="flex flex-col gap-2 text-xs">
             <li>
               <Link to="/about" className="hover:text-white transition-colors">
                 About M/S Mahaveer Motors
@@ -96,10 +92,6 @@ export function Footer() {
               </Link>
             </li>
           </ul>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/20 text-[11px] font-semibold text-white">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#FACC15]" aria-hidden="true" />
-            200-Point Verified Showroom
-          </span>
         </div>
       </div>
 

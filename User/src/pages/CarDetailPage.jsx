@@ -252,7 +252,7 @@ export function CarDetailPage() {
                       )}
                       {car.isFeatured && (
                         <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#0B2559] text-white text-xs font-bold">
-                          <Sparkles className="w-3.5 h-3.5 text-[#FACC15]" aria-hidden="true" />
+                          
                           Featured
                         </span>
                       )}
@@ -381,25 +381,25 @@ export function CarDetailPage() {
               <aside className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col gap-5">
                 <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm flex flex-col gap-5">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
                       {[car.manufacturingYear, formatKm(car.kilometersDriven), car.fuelType?.name, car.transmission?.name]
                         .filter(Boolean)
                         .join(' · ')}
                     </p>
-                    <h1 className="font-display text-2xl font-extrabold text-[#0B2559] mt-1">{car.name}</h1>
+                    <h1 className="font-display text-2xl font-bold text-[#0B2559] mt-1 tracking-tight">{car.name}</h1>
                     {car.variant && <p className="text-sm text-slate-600 mt-0.5">{car.variant}</p>}
                   </div>
 
                   {/* Price Box */}
                   <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       Asking Price
                     </span>
                     <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
-                      <span className="font-display text-3xl font-extrabold text-[#0B2559] tabular-nums">
+                      <span className="font-display text-3xl font-bold text-[#0B2559] tabular-nums">
                         {formatINR(car.sellingPrice)}
                       </span>
-                      <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+                      <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
                         {car.isNegotiable ? 'Price Negotiable' : 'Fixed Price'}
                       </span>
                     </div>
@@ -471,7 +471,7 @@ export function CarDetailPage() {
                           key={m}
                           type="button"
                           onClick={() => setTenureMonths(m)}
-                          className={`py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                          className={`py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                             tenureMonths === m
                               ? 'bg-[#0B2559] text-white'
                               : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -489,7 +489,7 @@ export function CarDetailPage() {
                             key={rate}
                             type="button"
                             onClick={() => setAnnualRate(rate)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold tabular-nums cursor-pointer ${
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold tabular-nums transition-colors cursor-pointer ${
                               annualRate === rate
                                 ? 'bg-[#E63918] text-white'
                                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -507,7 +507,7 @@ export function CarDetailPage() {
 
                   {/* Direct WhatsApp Concierge Form */}
                   <div className="pt-2 border-t border-slate-100">
-                    <h2 className="font-display text-base font-extrabold text-[#0B2559] mb-1">
+                    <h2 className="font-display text-base font-bold text-[#0B2559] mb-1">
                       Contact Showroom on WhatsApp
                     </h2>
                     <p className="text-xs text-slate-500 mb-3">
@@ -529,7 +529,7 @@ export function CarDetailPage() {
                           href={whatsappLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="py-2.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                          className="min-h-[40px] py-2 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all"
                         >
                           <span>Open WhatsApp Chat</span>
                           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -559,7 +559,7 @@ export function CarDetailPage() {
                             value={customerName}
                             onChange={(e) => setCustomerName(e.target.value)}
                             placeholder="Your Name (Optional)"
-                            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900"
+                            className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors"
                           />
                           <input
                             id="detail-customer-phone"
@@ -570,7 +570,7 @@ export function CarDetailPage() {
                             value={customerPhone}
                             onChange={(e) => setCustomerPhone(e.target.value)}
                             placeholder="Mobile (Optional)"
-                            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900"
+                            className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors tabular-nums"
                           />
                         </div>
 
@@ -583,7 +583,7 @@ export function CarDetailPage() {
                           value={note}
                           onChange={(e) => setNote(e.target.value)}
                           placeholder="Ask about inspection, test drive or final offer..."
-                          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900"
+                          className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors"
                         />
 
                         <p className="inline-flex items-center gap-1 text-[11px] text-slate-500">
@@ -594,7 +594,7 @@ export function CarDetailPage() {
                         <button
                           type="submit"
                           disabled={isSold || submitting}
-                          className="mt-1 py-3 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500 text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+                          className="mt-1 min-h-[44px] py-2.5 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] disabled:bg-slate-200 disabled:text-slate-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed"
                         >
                           <MessageCircle className="w-4 h-4" aria-hidden="true" />
                           <span>{isSold ? 'Vehicle Sold' : submitting ? 'Connecting...' : 'Enquire on WhatsApp'}</span>
@@ -640,7 +640,7 @@ export function CarDetailPage() {
             onClick={(e) => {
               if (e.target === e.currentTarget) setLightboxOpen(false);
             }}
-            className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4 animate-modal-backdrop"
           >
             <div className="w-full max-w-5xl flex items-center justify-between text-white pb-3">
               <div className="min-w-0">

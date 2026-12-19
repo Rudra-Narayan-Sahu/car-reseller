@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { userApi } from '../api/userApi.js';
 import { CarCard } from '../components/CarCard.jsx';
@@ -69,6 +70,15 @@ export function CatalogPage() {
   useEffect(() => {
     setSearchInput(q);
   }, [q]);
+
+  useEffect(() => {
+    if (!mobileFiltersOpen) return undefined;
+    function onKeyDown(e) {
+      if (e.key === 'Escape') setMobileFiltersOpen(false);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileFiltersOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -186,13 +196,13 @@ export function CatalogPage() {
   const filtersForm = (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-        <span className="font-display text-base font-extrabold text-[#0B2559]">
+        <span className="font-display text-base font-bold text-[#0B2559]">
           Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
         </span>
         <button
           type="button"
           onClick={clearAllFilters}
-          className="text-xs font-bold text-[#E63918] hover:underline cursor-pointer"
+          className="text-xs font-semibold text-[#E63918] hover:underline cursor-pointer transition-colors"
         >
           Clear All
         </button>
@@ -200,9 +210,9 @@ export function CatalogPage() {
 
       {/* Budget Range */}
       <div>
-        <div className="flex items-center justify-between text-xs font-bold text-slate-700 mb-1.5">
+        <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
           <span>Max Budget</span>
-          <span className="text-[#0B2559] tabular-nums">
+          <span className="font-bold text-[#0B2559] tabular-nums">
             {maxPrice ? formatLakhs(maxPrice) : 'Up to ₹50 Lakh+'}
           </span>
         </div>
@@ -226,7 +236,7 @@ export function CatalogPage() {
             placeholder="Min ₹"
             value={minPrice}
             onChange={(e) => updateParam({ min_price: e.target.value, saved: false })}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-800 tabular-nums"
+            className="min-h-[38px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors tabular-nums"
           />
           <input
             id="filter-max-price"
@@ -236,20 +246,20 @@ export function CatalogPage() {
             placeholder="Max ₹"
             value={maxPrice}
             onChange={(e) => updateParam({ max_price: e.target.value, saved: false })}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-800 tabular-nums"
+            className="min-h-[38px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors tabular-nums"
           />
         </div>
       </div>
 
       {/* Brand */}
-      <label className="flex flex-col gap-1.5 text-xs font-bold text-slate-700">
+      <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
         Brand
         <select
           id="filter-brand"
           name="brand"
           value={brand}
           onChange={(e) => updateParam({ brand: e.target.value, saved: false })}
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
+          className="min-h-[38px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors cursor-pointer"
         >
           <option value="">All Brands</option>
           {(metadata.brands || []).map((b) => (
@@ -261,14 +271,14 @@ export function CatalogPage() {
       </label>
 
       {/* Category */}
-      <label className="flex flex-col gap-1.5 text-xs font-bold text-slate-700">
+      <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
         Category
         <select
           id="filter-category"
           name="category"
           value={category}
           onChange={(e) => updateParam({ category: e.target.value, saved: false })}
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
+          className="min-h-[38px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors cursor-pointer"
         >
           <option value="">All Categories</option>
           {(metadata.categories || []).map((c) => (
@@ -280,14 +290,14 @@ export function CatalogPage() {
       </label>
 
       {/* Manufacturing Year */}
-      <label className="flex flex-col gap-1.5 text-xs font-bold text-slate-700">
+      <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
         Manufacturing Year (From)
         <select
           id="filter-min-year"
           name="min_year"
           value={minYear}
           onChange={(e) => updateParam({ min_year: e.target.value, saved: false })}
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
+          className="min-h-[38px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors cursor-pointer"
         >
           <option value="">Any Year</option>
           {YEAR_OPTIONS.map((yr) => (
@@ -300,12 +310,12 @@ export function CatalogPage() {
 
       {/* Fuel Pills */}
       <div>
-        <span className="block text-xs font-bold text-slate-700 mb-2">Fuel Type</span>
+        <span className="block text-xs font-semibold text-slate-700 mb-2">Fuel Type</span>
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => updateParam({ fuel: '', saved: false })}
-            className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
+            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               !fuel ? 'bg-[#0B2559] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
@@ -318,7 +328,7 @@ export function CatalogPage() {
                 key={ft.id}
                 type="button"
                 onClick={() => updateParam({ fuel: active ? '' : ft.code, saved: false })}
-                className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
+                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   active ? 'bg-[#0B2559] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
@@ -331,12 +341,12 @@ export function CatalogPage() {
 
       {/* Transmission Pills */}
       <div>
-        <span className="block text-xs font-bold text-slate-700 mb-2">Transmission</span>
+        <span className="block text-xs font-semibold text-slate-700 mb-2">Transmission</span>
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => updateParam({ transmission: '', saved: false })}
-            className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
+            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               !transmission ? 'bg-[#0B2559] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
@@ -349,7 +359,7 @@ export function CatalogPage() {
                 key={t.id}
                 type="button"
                 onClick={() => updateParam({ transmission: active ? '' : t.code, saved: false })}
-                className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
+                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   active ? 'bg-[#0B2559] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
@@ -361,14 +371,14 @@ export function CatalogPage() {
       </div>
 
       {/* Kilometers Driven */}
-      <label className="flex flex-col gap-1.5 text-xs font-bold text-slate-700">
+      <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
         Kilometers Driven
         <select
           id="filter-max-km"
           name="max_km"
           value={maxKm}
           onChange={(e) => updateParam({ max_km: e.target.value, saved: false })}
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
+          className="min-h-[38px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors cursor-pointer"
         >
           {KM_OPTIONS.map((opt) => (
             <option key={opt.label} value={opt.value}>
@@ -388,7 +398,7 @@ export function CatalogPage() {
       <section className="bg-gradient-to-r from-[#06183D] to-[#0B2559] text-white py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
               {savedOnly ? 'Saved Shortlist' : featured ? 'Featured Certified Cars' : 'Available Used Car Inventory'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-200 mt-1">
@@ -492,7 +502,7 @@ export function CatalogPage() {
                 aria-label="Sort vehicles"
                 value={sort}
                 onChange={(e) => updateParam({ sort: e.target.value })}
-                className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700"
+                className="min-h-[36px] rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors cursor-pointer"
               >
                 {SORT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -528,15 +538,15 @@ export function CatalogPage() {
                 <p className="font-display text-lg font-bold text-[#0B2559]">
                   {savedOnly ? 'Your Saved Shortlist Is Empty' : 'No Vehicles Match These Filters'}
                 </p>
-                <p className="text-xs text-slate-500 max-w-md">
+                <p className="text-xs text-slate-500 max-w-md leading-relaxed">
                   {savedOnly
-                    ? 'Tap the heart icon on any car card to bookmark vehicles here.'
+                    ? "Tap the heart icon on any vehicle's detail page to bookmark cars here."
                     : 'Try expanding your budget range or clearing one of the active filters.'}
                 </p>
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="mt-1 px-5 py-2.5 rounded-full bg-[#0B2559] text-white text-xs font-bold cursor-pointer"
+                  className="mt-1 min-h-[38px] px-5 py-2 rounded-full bg-[#0B2559] hover:bg-[#12367E] active:scale-[0.99] text-white text-xs font-semibold transition-all cursor-pointer"
                 >
                   Reset Filters
                 </button>
@@ -585,34 +595,45 @@ export function CatalogPage() {
         </div>
       </main>
 
-      {/* Mobile Filters Slide-Over Drawer */}
-      {mobileFiltersOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex justify-end bg-black/55">
-          <div className="w-80 max-w-full h-full bg-white flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <span className="font-display text-base font-extrabold text-[#0B2559]">Filter Vehicles</span>
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-                aria-label="Close filters"
-                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      {/* Mobile Filters Slide-Over Drawer (portaled cleanly outside flow) */}
+      {mobileFiltersOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filter vehicles"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setMobileFiltersOpen(false);
+            }}
+            className="fixed inset-0 z-50 lg:hidden flex justify-end bg-black/55 backdrop-blur-[1px] animate-modal-backdrop"
+          >
+            <div className="w-80 max-w-full h-full bg-white flex flex-col shadow-2xl animate-modal-panel">
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <span className="font-display text-base font-bold text-[#0B2559]">Filter Vehicles</span>
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  aria-label="Close filters"
+                  className="p-1.5 rounded-full hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-5 flex-1 overflow-y-auto">{filtersForm}</div>
+              <div className="p-4 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  className="w-full min-h-[44px] py-2.5 rounded-full bg-[#E63918] hover:bg-[#C82E11] active:scale-[0.99] text-white text-sm font-semibold transition-all cursor-pointer"
+                >
+                  Show {meta.total} Car{meta.total === 1 ? '' : 's'}
+                </button>
+              </div>
             </div>
-            <div className="p-5 flex-1 overflow-y-auto">{filtersForm}</div>
-            <div className="p-4 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-                className="w-full py-3 rounded-full bg-[#E63918] text-white text-sm font-extrabold"
-              >
-                Show {meta.total} Car{meta.total === 1 ? '' : 's'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       <Footer />
 

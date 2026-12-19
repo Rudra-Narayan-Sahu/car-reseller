@@ -168,8 +168,8 @@ export function CompareTrayModal({ onWhatsappClick }) {
 
       {/* Floating Sticky Compare Dock (spaced clear of bottom-right WhatsApp button) */}
       {compareCount > 0 && !compareOpen && (
-        <div className="fixed bottom-4 left-4 right-20 sm:right-52 max-w-2xl z-40">
-          <div className="rounded-2xl bg-[#0B2559] text-white border border-white/15 shadow-2xl px-3.5 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+        <div className="fixed bottom-4 left-4 right-20 sm:right-52 max-w-2xl z-40 animate-modal-panel">
+          <div className="rounded-2xl bg-[#0B2559] text-white border border-white/15 shadow-xl px-3.5 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0 flex-1 overflow-x-auto no-scrollbar">
               <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-[#FACC15] shrink-0 pr-1">
                 <GitCompareArrows className="w-4 h-4" aria-hidden="true" />
@@ -239,9 +239,9 @@ export function CompareTrayModal({ onWhatsappClick }) {
             onClick={(e) => {
               if (e.target === e.currentTarget) setCompareOpen(false);
             }}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-2 sm:p-5"
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-2 sm:p-5 animate-modal-backdrop"
           >
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden animate-modal-panel">
               {/* Modal Header */}
               <div className="px-4 sm:px-6 py-4 bg-[#0B2559] text-white flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -439,7 +439,9 @@ export function CompareTrayModal({ onWhatsappClick }) {
                         specRows.map((row, rIdx) => (
                           <tr
                             key={row.key}
-                            className={rIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}
+                            className={`transition-colors hover:bg-slate-100/60 ${
+                              rIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'
+                            }`}
                           >
                             <td className="sticky left-0 bg-inherit z-10 p-3 text-xs font-semibold text-slate-600 border-b border-slate-100">
                               {row.label}

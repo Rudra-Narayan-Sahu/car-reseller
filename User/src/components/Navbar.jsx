@@ -46,7 +46,7 @@ export function Navbar() {
             <span className="font-medium">{SHOWROOM_INFO.address}</span>
           </div>
           <div className="flex items-center gap-2 text-slate-200 font-medium tabular-nums">
-            <Phone className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+            {/* <Phone className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" /> */}
             <a href={`tel:${SHOWROOM_INFO.phones[0].tel}`} className="hover:text-white">
               {SHOWROOM_INFO.phones[0].display}
             </a>
@@ -136,9 +136,9 @@ export function Navbar() {
             onClick={(e) => {
               if (e.target === e.currentTarget) setMobileOpen(false);
             }}
-            className="fixed inset-0 z-50 lg:hidden flex justify-end bg-black/50 backdrop-blur-[1px]"
+            className="fixed inset-0 z-50 lg:hidden flex justify-end bg-black/50 backdrop-blur-[1px] animate-modal-backdrop"
           >
-            <div className="w-80 max-w-full h-full overflow-y-auto bg-white flex flex-col justify-between shadow-2xl">
+            <div className="w-80 max-w-full h-full overflow-y-auto bg-white flex flex-col justify-between shadow-2xl animate-modal-panel">
               <div>
                 <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
                   <div className="inline-flex items-center gap-2">
@@ -176,7 +176,7 @@ export function Navbar() {
               <div className="p-4 border-t border-slate-200 flex flex-col gap-2">
                 <a
                   href={`tel:${SHOWROOM_INFO.phones[0].tel}`}
-                  className="w-full py-2.5 rounded-full bg-[#0B2559] text-white text-sm font-semibold text-center"
+                  className="w-full min-h-[42px] py-2.5 rounded-full bg-[#0B2559] hover:bg-[#12367E] text-white text-sm font-semibold text-center inline-flex items-center justify-center transition-colors"
                 >
                   Call {SHOWROOM_INFO.phones[0].display}
                 </a>
@@ -186,7 +186,7 @@ export function Navbar() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setMobileOpen(false)}
-                    className="w-full py-2.5 rounded-full bg-emerald-600 text-white text-sm font-semibold text-center inline-flex items-center justify-center gap-1.5"
+                    className="w-full min-h-[42px] py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold text-center inline-flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <MessageCircle className="w-4 h-4" aria-hidden="true" />
                     <span>Chat on WhatsApp</span>

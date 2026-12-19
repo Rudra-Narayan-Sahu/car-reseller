@@ -1,26 +1,24 @@
 import {
+  ArrowRight,
   CarFront,
   Check,
-  FileCheck2,
   GitCompareArrows,
   MessageCircle,
   Search,
-  ShieldCheck,
-  Sparkles,
-  Wallet,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { userApi } from '../api/userApi.js';
+import { BrandMark } from '../components/BrandMark.jsx';
 import { CarCarousel } from '../components/CarCarousel.jsx';
 import { CarImageFrame } from '../components/CarImageFrame.jsx';
 import { Footer } from '../components/Footer.jsx';
+import { HomeShowcaseSections } from '../components/HomeShowcaseSections.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { ShowroomTrustSection } from '../components/ShowroomTrustSection.jsx';
 import { WhatsappInquiryModal } from '../components/WhatsappInquiryModal.jsx';
 import { useCompare } from '../context/CompareContext.jsx';
-import { calculateEstimatedEmi, formatINR, formatKm } from '../utils/formatters.js';
-import { parseAdvisorPrompt } from '../utils/security.js';
+import { formatINR, formatKm } from '../utils/formatters.js';
 
 const BUDGET_OPTIONS = [
   { label: 'Any Budget', value: '' },
@@ -30,60 +28,23 @@ const BUDGET_OPTIONS = [
   { label: 'Above ₹25 Lakh', value: '2500000-' },
 ];
 
-const ADVISOR_SAMPLE_PROMPTS = [
-  'Petrol SUV under 15 Lakh',
-  'Automatic car under 12 Lakh',
-  'Diesel family car under 18 Lakh',
-];
-
-const VALUE_PILLARS = [
-  {
-    icon: ShieldCheck,
-    title: 'Verified Vehicle Specs',
-    desc: 'Every published car includes accurate ownership, mileage, engine, and registration details.',
-  },
-  {
-    icon: Wallet,
-    title: 'Transparent Pricing & EMI',
-    desc: 'Clear asking prices with negotiable indicators and instant illustrative monthly EMI estimates.',
-  },
-  {
-    icon: FileCheck2,
-    title: 'Rule-Based Car Finder',
-    desc: 'Score vehicles across budget, fuel type, category, and transmission without guesswork.',
-  },
-  {
-    icon: MessageCircle,
-    title: 'Direct WhatsApp Concierge',
-    desc: 'Start a prefilled vehicle inquiry directly on WhatsApp without forced customer signups.',
-  },
-];
-
 export function HomePage() {
   const navigate = useNavigate();
   const { isCompared, toggleCompare } = useCompare();
 
   const [metadata, setMetadata] = useState({ categories: [], brands: [], fuelTypes: [], transmissionTypes: [] });
+  const [brandsWithCounts, setBrandsWithCounts] = useState([]);
   const [featuredCars, setFeaturedCars] = useState([]);
   const [latestCars, setLatestCars] = useState([]);
   const [totalAvailable, setTotalAvailable] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  // Hero search state
-  const [searchQuery, setSearchQuery] = useState('');
-  const [budgetRange, setBudgetRange] = useState('');
-  const [fuelCode, setFuelCode] = useState('');
-  const [minYear, setMinYear] = useState('');
-
-  // Smart Car Advisor state
-  const [advisorPrompt, setAdvisorPrompt] = useState('');
-  const [advisorBudget, setAdvisorBudget] = useState('');
-  const [advisorFuel, setAdvisorFuel] = useState('');
-  const [advisorCategory, setAdvisorCategory] = useState('');
-  const [advisorTransmission, setAdvisorTransmission] = useState('');
-  const [advisorLoading, setAdvisorLoading] = useState(false);
-  const [advisorError, setAdvisorError] = useState('');
-  const [advisorResults, setAdvisorResults] = useState(null);
+  // Quick Search section state
+  const [quickCategory, setQuickCategory] = useState('');
+  const [quickBrand, setQuickBrand] = useState('');
+  const [quickBudget, setQuickBudget] = useState('');
+  const [quickFuel, setQuickFuel] = useState('');
+  const [quickTransmission, setQuickTransmission] = useState('');
 
   const [inquiryCar, setInquiryCar] = useState(null);
 
@@ -91,11 +52,17 @@ export function HomePage() {
     const controller = new AbortController();
     Promise.all([
       userApi.getFiltersMetadata({ signal: controller.signal }),
+      userApi.getBrands(true, { signal: controller.signal }).catch(() => ({ data: [] })),
       userApi.getFeaturedCars(8, { signal: controller.signal }),
       userApi.listCars({ sort: 'newest', limit: 8 }, { signal: controller.signal }),
     ])
-      .then(([metaRes, featRes, listRes]) => {
-        setMetadata(metaRes.data || { categories: [], brands: [], fuelTypes: [], transmissionTypes: [] });
+      .then(([metaRes, brandCountRes, featRes, listRes]) => {
+        const metaData = metaRes.data || { categories: [], brands: [], fuelTypes: [], transmissionTypes: [] };
+        setMetadata(metaData);
+        const liveBrands = Array.isArray(brandCountRes?.data) && brandCountRes.data.length > 0
+          ? brandCountRes.data
+          : metaData.brands || [];
+        setBrandsWithCounts(liveBrands);
         setFeaturedCars(featRes.data || []);
         setLatestCars(listRes.data || []);
         setTotalAvailable(listRes.meta?.total ?? (listRes.data?.length || 0));
@@ -113,61 +80,25 @@ export function HomePage() {
 
   const heroCar = featuredCars[0] || latestCars[0] || null;
 
-  function handleHeroSearch(e) {
+  const popularBrands = useMemo(() => {
+    return [...brandsWithCounts]
+      .sort((a, b) => (Number(b.availableCount || 0) - Number(a.availableCount || 0)) || a.name.localeCompare(b.name))
+      .slice(0, 10);
+  }, [brandsWithCounts]);
+
+  function handleQuickSearch(e) {
     e.preventDefault();
     const qs = new URLSearchParams();
-    if (searchQuery.trim()) qs.set('q', searchQuery.trim());
-    if (budgetRange) {
-      const [minP, maxP] = budgetRange.split('-');
+    if (quickCategory) qs.set('category', quickCategory);
+    if (quickBrand) qs.set('brand', quickBrand);
+    if (quickBudget) {
+      const [minP, maxP] = quickBudget.split('-');
       if (minP) qs.set('min_price', minP);
       if (maxP) qs.set('max_price', maxP);
     }
-    if (fuelCode) qs.set('fuel', fuelCode);
-    if (minYear) qs.set('min_year', minYear);
+    if (quickFuel) qs.set('fuel', quickFuel);
+    if (quickTransmission) qs.set('transmission', quickTransmission);
     navigate(`/cars${qs.toString() ? `?${qs.toString()}` : ''}`);
-  }
-
-  async function runAdvisorSearch(overrides) {
-    const useChip = Boolean(overrides);
-    const activePrompt = useChip ? overrides.prompt : advisorPrompt;
-    setAdvisorError('');
-    setAdvisorLoading(true);
-
-    const parsed = parseAdvisorPrompt(activePrompt, metadata);
-    const params = {
-      budget: (useChip ? overrides.budget : advisorBudget) || parsed.budget || undefined,
-      fuel: (useChip ? overrides.fuel : advisorFuel) || parsed.fuel || undefined,
-      category: (useChip ? overrides.category : advisorCategory) || parsed.category || undefined,
-      transmission: (useChip ? overrides.transmission : advisorTransmission) || parsed.transmission || undefined,
-      limit: 6,
-    };
-
-    try {
-      const res = await userApi.getRecommendations(params);
-      setAdvisorResults({
-        items: res.data || [],
-        meta: res.meta || {},
-        applied: params,
-      });
-    } catch (err) {
-      setAdvisorError(err?.message || 'Unable to compute recommendations right now.');
-    } finally {
-      setAdvisorLoading(false);
-    }
-  }
-
-  function handleAdvisorSubmit(e) {
-    e.preventDefault();
-    runAdvisorSearch();
-  }
-
-  function handleAdvisorChip(sampleText) {
-    setAdvisorPrompt(sampleText);
-    setAdvisorBudget('');
-    setAdvisorFuel('');
-    setAdvisorCategory('');
-    setAdvisorTransmission('');
-    runAdvisorSearch({ prompt: sampleText });
   }
 
   return (
@@ -176,125 +107,47 @@ export function HomePage() {
 
       <main className="flex-1">
         {/* Band 1: Navy Hero Split */}
-        <section className="bg-gradient-to-br from-[#06183D] via-[#0B2559] to-[#12367E] text-white py-12 lg:py-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Left Column: Copy + Search Card */}
+        <section className="bg-gradient-to-br from-[#06183D] via-[#0B2559] to-[#12367E] text-white py-10 sm:py-12 lg:py-14">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Left Column: Headline, Description & Primary CTAs */}
             <div className="lg:col-span-7 flex flex-col gap-5">
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
-                Find Your Next Verified Used Car With Full Clarity.
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.12]">
+                Find Your Next Verified Used Car With Full Clarity
               </h1>
-              <p className="text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
                 Search inspected cars by budget, fuel type, transmission, and year. Inspect real vehicle
                 photos and connect directly via WhatsApp.
               </p>
 
-              {/* Search Card */}
-              <form
-                onSubmit={handleHeroSearch}
-                className="bg-white text-slate-900 rounded-3xl p-4 sm:p-5 shadow-2xl border border-white/20 flex flex-col gap-3"
-              >
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                  <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0B2559] text-white text-xs font-bold">
-                    <Search className="w-3.5 h-3.5" aria-hidden="true" />
-                    Search Live Inventory
-                  </span>
-                  <span className="text-xs font-semibold text-slate-500 tabular-nums">
-                    {totalAvailable} vehicle{totalAvailable === 1 ? '' : 's'} available
-                  </span>
-                </div>
-
-                <div className="relative flex items-center">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-                  <input
-                    id="hero-search-q"
-                    name="q"
-                    type="search"
-                    maxLength={80}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search brand, model or variant (e.g. Creta, Swift, SUV)..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0B2559]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <select
-                    id="hero-budget"
-                    name="budget"
-                    aria-label="Select budget range"
-                    value={budgetRange}
-                    onChange={(e) => setBudgetRange(e.target.value)}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0B2559]"
-                  >
-                    {BUDGET_OPTIONS.map((opt) => (
-                      <option key={opt.label} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    id="hero-fuel"
-                    name="fuel"
-                    aria-label="Select fuel type"
-                    value={fuelCode}
-                    onChange={(e) => setFuelCode(e.target.value)}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0B2559]"
-                  >
-                    <option value="">Fuel: Any</option>
-                    {(metadata.fuelTypes || []).map((ft) => (
-                      <option key={ft.id} value={ft.code}>
-                        {ft.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    id="hero-min-year"
-                    name="min_year"
-                    aria-label="Select minimum year"
-                    value={minYear}
-                    onChange={(e) => setMinYear(e.target.value)}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0B2559]"
-                  >
-                    <option value="">Year: Any</option>
-                    {[2024, 2023, 2022, 2021, 2020, 2018].map((yr) => (
-                      <option key={yr} value={yr}>
-                        {yr} &amp; Newer
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-500 mr-0.5">Quick Budget:</span>
-                  {BUDGET_OPTIONS.slice(1).map((opt) => {
-                    const selected = budgetRange === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => setBudgetRange(selected ? '' : opt.value)}
-                        aria-pressed={selected}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
-                          selected
-                            ? 'bg-[#0B2559] text-white'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-[#0B2559]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-3 px-6 rounded-full bg-[#E63918] hover:bg-[#C82E11] text-white text-sm font-extrabold transition-colors cursor-pointer"
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  to="/cars"
+                  className="min-h-[46px] px-7 py-2.5 rounded-full bg-[#E63918] hover:bg-[#C82E11] active:scale-[0.99] text-white text-sm font-semibold inline-flex items-center gap-2 shadow-sm transition-all"
                 >
-                  Search {totalAvailable} Available Car{totalAvailable === 1 ? '' : 's'}
-                </button>
-              </form>
+                  <span>
+                    Browse {totalAvailable} Available Car{totalAvailable === 1 ? '' : 's'}
+                  </span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+                <a
+                  href="#quick-search"
+                  className="min-h-[46px] px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+                >
+                  <Search className="w-4 h-4" aria-hidden="true" />
+                  <span>Quick Search</span>
+                </a>
+              </div>
+
+              <div className="pt-4 mt-1 border-t border-white/15 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-300 tabular-nums">
+                <span>
+                  <strong className="font-semibold text-white">{totalAvailable}</strong> Live Listed{' '}
+                  {totalAvailable === 1 ? 'Vehicle' : 'Vehicles'}
+                </span>
+                <span>
+                  <strong className="font-semibold text-white">{brandsWithCounts.length}</strong> Showroom Brands
+                </span>
+                <span>Pandara, Bhubaneswar Hub</span>
+              </div>
             </div>
 
             {/* Right Column: Hero Featured Car (Strictly from Live API) */}
@@ -363,14 +216,14 @@ export function HomePage() {
                   <div className="grid grid-cols-2 gap-2.5">
                     <Link
                       to={`/cars/${encodeURIComponent(heroCar.slug || heroCar.id)}`}
-                      className="py-2.5 px-4 rounded-full bg-white text-[#0B2559] hover:bg-slate-100 text-xs font-bold text-center transition-colors"
+                      className="min-h-[40px] py-2 px-4 rounded-full bg-white text-[#0B2559] hover:bg-slate-100 active:scale-[0.99] text-xs font-semibold inline-flex items-center justify-center transition-all"
                     >
                       Inspect Full Specs
                     </Link>
                     <button
                       type="button"
                       onClick={() => setInquiryCar(heroCar)}
-                      className="py-2.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="min-h-[40px] py-2 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                     >
                       <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>WhatsApp Deal</span>
@@ -391,227 +244,173 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* Band 2: Value Props + Live Category Shortcuts */}
-        <section className="py-10 bg-slate-50 border-b border-slate-200/80">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col gap-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {VALUE_PILLARS.map(({ icon: Icon, title, desc }) => (
-                <div
-                  key={title}
-                  className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col gap-2"
-                >
-                  <span className="w-10 h-10 rounded-xl bg-red-50 text-[#E63918] flex items-center justify-center">
-                    <Icon className="w-5 h-5" aria-hidden="true" />
-                  </span>
-                  <h3 className="font-display font-bold text-sm text-[#0B2559]">{title}</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">{desc}</p>
-                </div>
-              ))}
-            </div>
-
-            {metadata.categories?.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mr-1">
-                  Browse Category:
-                </span>
-                {metadata.categories.map((cat) => (
-                  <Link
-                    key={cat.id}
-                    to={`/cars?category=${encodeURIComponent(cat.slug)}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-slate-200 hover:border-[#0B2559] hover:text-[#0B2559] text-xs font-bold text-slate-700 transition-colors shadow-2xs"
-                  >
-                    <CarFront className="w-3.5 h-3.5 text-[#E63918]" aria-hidden="true" />
-                    <span>{cat.name}</span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Band 3: Rule-Based Smart Car Advisor */}
-        <section id="advisor" className="py-10 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div className="rounded-3xl bg-[#0B2559] text-white p-6 sm:p-8 shadow-xl flex flex-col gap-6">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                <div className="lg:col-span-5">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FACC15] text-[#0B2559] text-[10px] font-extrabold uppercase tracking-wider">
-                    <Sparkles className="w-3 h-3" aria-hidden="true" />
-                    Smart Car Advisor
-                  </span>
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold mt-2.5 leading-snug">
-                    Not sure which car fits your budget &amp; drive?
+        {/* Band 2 & 3: Quick Search Card + Browse by Popular Brands (Live API) */}
+        <section id="quick-search" className="py-10 sm:py-12 bg-slate-50/70 border-b border-slate-200/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col gap-10 sm:gap-12">
+            {/* Quick Search Card */}
+            <form
+              onSubmit={handleQuickSearch}
+              className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-5 sm:p-7 flex flex-col gap-5"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B2559] tracking-tight">
+                    Quick Search
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-200 mt-1.5">
-                    Describe what you need or pick your preferences below — powered by M/S Mahaveer
-                    Motors&apos; deterministic scoring engine (Budget 40 · Fuel 25 · Category 20 · Transmission 15).
+                  <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
+                    Filter from {totalAvailable} inspected live car{totalAvailable === 1 ? '' : 's'} at M/S Mahaveer Motors
                   </p>
                 </div>
-
-                <form onSubmit={handleAdvisorSubmit} className="lg:col-span-7 flex flex-col gap-3">
-                  <div className="flex flex-col sm:flex-row gap-2.5">
-                    <input
-                      id="advisor-prompt"
-                      name="advisor_prompt"
-                      type="text"
-                      maxLength={120}
-                      value={advisorPrompt}
-                      onChange={(e) => setAdvisorPrompt(e.target.value)}
-                      placeholder="Try: Automatic SUV under 15 lakh petrol..."
-                      className="flex-1 rounded-full bg-white text-slate-900 px-5 py-3 text-sm focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={advisorLoading}
-                      className="px-6 py-3 rounded-full bg-[#E63918] hover:bg-[#C82E11] disabled:opacity-60 text-white text-sm font-extrabold shrink-0 cursor-pointer"
-                    >
-                      {advisorLoading ? 'Matching...' : 'Find Best Match'}
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <select
-                      id="advisor-budget"
-                      name="advisor_budget"
-                      aria-label="Advisor max budget"
-                      value={advisorBudget}
-                      onChange={(e) => setAdvisorBudget(e.target.value)}
-                      className="rounded-xl bg-white/10 border border-white/15 px-3 py-2 text-xs font-semibold text-white [&>option]:text-slate-900"
-                    >
-                      <option value="">Budget: From text / Any</option>
-                      <option value="800000">Up to ₹8 Lakh</option>
-                      <option value="1200000">Up to ₹12 Lakh</option>
-                      <option value="1500000">Up to ₹15 Lakh</option>
-                      <option value="2500000">Up to ₹25 Lakh</option>
-                    </select>
-
-                    <select
-                      id="advisor-fuel"
-                      name="advisor_fuel"
-                      aria-label="Advisor preferred fuel"
-                      value={advisorFuel}
-                      onChange={(e) => setAdvisorFuel(e.target.value)}
-                      className="rounded-xl bg-white/10 border border-white/15 px-3 py-2 text-xs font-semibold text-white [&>option]:text-slate-900"
-                    >
-                      <option value="">Fuel: Any</option>
-                      {(metadata.fuelTypes || []).map((f) => (
-                        <option key={f.id} value={f.code}>
-                          {f.name}
-                        </option>
-                      ))}
-                    </select>
-
-                    <select
-                      id="advisor-category"
-                      name="advisor_category"
-                      aria-label="Advisor preferred category"
-                      value={advisorCategory}
-                      onChange={(e) => setAdvisorCategory(e.target.value)}
-                      className="rounded-xl bg-white/10 border border-white/15 px-3 py-2 text-xs font-semibold text-white [&>option]:text-slate-900"
-                    >
-                      <option value="">Category: Any</option>
-                      {(metadata.categories || []).map((c) => (
-                        <option key={c.id} value={c.slug}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-
-                    <select
-                      id="advisor-transmission"
-                      name="advisor_transmission"
-                      aria-label="Advisor preferred transmission"
-                      value={advisorTransmission}
-                      onChange={(e) => setAdvisorTransmission(e.target.value)}
-                      className="rounded-xl bg-white/10 border border-white/15 px-3 py-2 text-xs font-semibold text-white [&>option]:text-slate-900"
-                    >
-                      <option value="">Transmission: Any</option>
-                      {(metadata.transmissionTypes || []).map((t) => (
-                        <option key={t.id} value={t.code}>
-                          {t.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] text-slate-300 font-medium">Try asking:</span>
-                    {ADVISOR_SAMPLE_PROMPTS.map((sample) => (
-                      <button
-                        key={sample}
-                        type="button"
-                        onClick={() => handleAdvisorChip(sample)}
-                        className="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-semibold text-white transition-colors cursor-pointer"
-                      >
-                        {sample}
-                      </button>
-                    ))}
-                  </div>
-                </form>
+                <span className="text-xs font-semibold text-[#E63918]">
+                  Live Inventory · Pandara, Bhubaneswar
+                </span>
               </div>
 
-              {advisorError && (
-                <div className="rounded-2xl bg-red-500/20 border border-red-300/30 px-4 py-3 text-xs text-red-100">
-                  {advisorError}
-                </div>
-              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                <label className="flex flex-col gap-1.5 text-[11px] font-medium text-slate-500">
+                  Select Category
+                  <select
+                    id="quick-category"
+                    name="quick_category"
+                    value={quickCategory}
+                    onChange={(e) => setQuickCategory(e.target.value)}
+                    className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/15 transition-colors cursor-pointer"
+                  >
+                    <option value="">All Categories</option>
+                    {(metadata.categories || []).map((cat) => (
+                      <option key={cat.id} value={cat.slug}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-              {advisorResults && (
-                <div className="rounded-2xl bg-white text-slate-900 p-5 flex flex-col gap-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-extrabold text-[#0B2559]">
-                        {advisorResults.meta?.isFallback
-                          ? 'No exact match found — showing closest available alternatives'
-                          : `Top ${advisorResults.items.length} recommended match${advisorResults.items.length === 1 ? '' : 'es'}`}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Ranked strictly from live inventory via backend rule scoring
-                      </p>
-                    </div>
-                    <span className="px-3 py-1 rounded-full bg-slate-100 text-[#0B2559] text-[11px] font-bold">
-                      Deterministic Inventory Scorer
-                    </span>
-                  </div>
+                <label className="flex flex-col gap-1.5 text-[11px] font-medium text-slate-500">
+                  Select Brand
+                  <select
+                    id="quick-brand"
+                    name="quick_brand"
+                    value={quickBrand}
+                    onChange={(e) => setQuickBrand(e.target.value)}
+                    className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/15 transition-colors cursor-pointer"
+                  >
+                    <option value="">All Brands</option>
+                    {(metadata.brands || []).map((b) => (
+                      <option key={b.id} value={b.slug}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-                  {advisorResults.items.length === 0 ? (
-                    <p className="text-xs text-slate-500 py-4">
-                      No available vehicles in inventory right now.
+                <label className="flex flex-col gap-1.5 text-[11px] font-medium text-slate-500">
+                  Budget Range
+                  <select
+                    id="quick-budget"
+                    name="quick_budget"
+                    value={quickBudget}
+                    onChange={(e) => setQuickBudget(e.target.value)}
+                    className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/15 transition-colors cursor-pointer"
+                  >
+                    {BUDGET_OPTIONS.map((opt) => (
+                      <option key={opt.label} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1.5 text-[11px] font-medium text-slate-500">
+                  Fuel Type
+                  <select
+                    id="quick-fuel"
+                    name="quick_fuel"
+                    value={quickFuel}
+                    onChange={(e) => setQuickFuel(e.target.value)}
+                    className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/15 transition-colors cursor-pointer"
+                  >
+                    <option value="">Any Fuel</option>
+                    {(metadata.fuelTypes || []).map((f) => (
+                      <option key={f.id} value={f.code}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1.5 text-[11px] font-medium text-slate-500">
+                  Transmission
+                  <select
+                    id="quick-transmission"
+                    name="quick_transmission"
+                    value={quickTransmission}
+                    onChange={(e) => setQuickTransmission(e.target.value)}
+                    className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/15 transition-colors cursor-pointer"
+                  >
+                    <option value="">Any Transmission</option>
+                    {(metadata.transmissionTypes || []).map((t) => (
+                      <option key={t.id} value={t.code}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <button
+                  type="submit"
+                  className="min-h-[42px] w-full px-5 py-2 rounded-xl bg-[#E63918] hover:bg-[#C82E11] active:scale-[0.99] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Search Cars</span>
+                </button>
+              </div>
+            </form>
+
+            {/* Browse by Popular Brands */}
+            {popularBrands.length > 0 && (
+              <div className="flex flex-col gap-5">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0B2559] tracking-tight">
+                      Browse by Popular Brands
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                      Trusted Indian and global marques in our verified showroom inventory
                     </p>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {advisorResults.items.slice(0, 3).map((rec) => (
-                        <Link
-                          key={rec.id}
-                          to={`/cars/${encodeURIComponent(rec.slug || rec.id)}`}
-                          className="rounded-2xl border border-slate-200 hover:border-[#0B2559] p-3 flex items-center gap-3 transition-colors"
-                        >
-                          <CarImageFrame
-                            src={rec.primaryImage?.url}
-                            alt={rec.name}
-                            className="w-24 h-20 rounded-xl shrink-0"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold tabular-nums">
-                              {rec.isFallback ? 'Closest Match' : `${rec.matchPercentage}% Match`}
-                            </span>
-                            <p className="font-display font-bold text-sm text-[#0B2559] truncate mt-1">
-                              {rec.name}
-                            </p>
-                            <p className="font-display font-extrabold text-sm text-[#E63918] tabular-nums mt-0.5">
-                              {formatINR(rec.sellingPrice)}
-                            </p>
-                            <p className="text-[11px] text-slate-500 tabular-nums truncate">
-                              {rec.matchReasons?.[0] ||
-                                `Est. EMI ~${formatINR(calculateEstimatedEmi(rec.sellingPrice))}/mo`}
-                            </p>
-                          </div>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
+                  </div>
+                  <Link
+                    to="/cars"
+                    className="text-xs sm:text-sm font-semibold text-[#E63918] hover:underline self-start sm:self-auto whitespace-nowrap"
+                  >
+                    View all inventory →
+                  </Link>
                 </div>
-              )}
-            </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+                  {popularBrands.map((brand) => {
+                    const count = Number(brand.availableCount || 0);
+
+                    return (
+                      <Link
+                        key={brand.id}
+                        to={`/cars?brand=${encodeURIComponent(brand.slug)}`}
+                        className="group rounded-2xl border border-slate-200/90 hover:border-[#0B2559] bg-white p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center gap-3"
+                      >
+                        <BrandMark brand={brand} />
+                        <div className="min-w-0">
+                          <p className="font-display text-sm font-bold text-[#0B2559] group-hover:text-[#E63918] truncate transition-colors">
+                            {brand.name}
+                          </p>
+                          <p className="text-xs text-slate-500 tabular-nums mt-0.5">
+                            {count} {count === 1 ? 'car' : 'cars'}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
@@ -641,8 +440,11 @@ export function HomePage() {
           sectionBg="bg-white"
         />
 
-        {/* Band 6: Showroom Hub Split (Proprietor, Inspection, Counters & Official Card) */}
+        {/* Band 6: Showroom Hub Split (Proprietor, Inspection & Official Card) */}
         <ShowroomTrustSection />
+
+        {/* Band 7 & 8: Why Choose, How It Works, Driver Stories & Final CTA */}
+        <HomeShowcaseSections />
       </main>
 
       <Footer />
