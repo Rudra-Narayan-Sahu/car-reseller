@@ -57,8 +57,8 @@ export function AdminLayout({ title, breadcrumb, searchValue = '', onSearchChang
             <Link to="/dashboard" className="inline-flex items-center gap-2.5">
               <BrandLogo size="md" />
               <div className="flex flex-col">
-                <span className="font-headline text-base font-semibold text-on-surface leading-tight">
-                  Autoza Admin
+                <span className="font-headline text-sm font-bold text-on-surface leading-tight">
+                  Mahaveer Motors
                 </span>
                 <span className="text-xs font-medium text-on-surface-variant">Super Admin</span>
               </div>

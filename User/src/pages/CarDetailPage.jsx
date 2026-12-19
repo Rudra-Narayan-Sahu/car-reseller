@@ -1,9 +1,7 @@
 import {
   AlertCircle,
   ArrowLeft,
-  Calculator,
   Check,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -11,8 +9,6 @@ import {
   Heart,
   Maximize2,
   MessageCircle,
-  ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -187,7 +183,7 @@ export function CarDetailPage() {
             </div>
           ) : error || !car ? (
             <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center flex flex-col items-center gap-3">
-              <AlertCircle className="w-10 h-10 text-[#E63918]" aria-hidden="true" />
+              {/* <AlertCircle className="w-10 h-10 text-[#E63918]" aria-hidden="true" /> */}
               <h1 className="font-display text-2xl font-extrabold text-[#0B2559]">Vehicle Unavailable</h1>
               <p className="text-sm text-slate-600 max-w-md">{error}</p>
               <Link
@@ -297,13 +293,9 @@ export function CarDetailPage() {
                 {/* Complete Specifications Grid */}
                 <section className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col gap-5">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-display text-lg font-extrabold text-[#0B2559]">
+                    <h2 className="font-display text-lg font-bold text-[#0B2559]">
                       Verified Vehicle Specifications
                     </h2>
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
-                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                      API Verified Record
-                    </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -399,9 +391,6 @@ export function CarDetailPage() {
                       <span className="font-display text-3xl font-bold text-[#0B2559] tabular-nums">
                         {formatINR(car.sellingPrice)}
                       </span>
-                      <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
-                        {car.isNegotiable ? 'Price Negotiable' : 'Fixed Price'}
-                      </span>
                     </div>
                     <div className="mt-3 pt-3 border-t border-slate-200/70 flex flex-wrap items-center gap-2">
                       <button
@@ -436,11 +425,10 @@ export function CarDetailPage() {
                   {/* Illustrative EMI Calculator */}
                   <div className="rounded-2xl border border-slate-200 p-4 flex flex-col gap-3">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0B2559]">
-                        <Calculator className="w-4 h-4 text-[#E63918]" aria-hidden="true" />
+                      <span className="text-xs font-bold text-[#0B2559]">
                         EMI Estimator ({annualRate}% p.a.*)
                       </span>
-                      <span className="font-display text-lg font-extrabold text-[#E63918] tabular-nums">
+                      <span className="font-display text-lg font-bold text-[#0B2559] tabular-nums">
                         {formatINR(monthlyEmi)}/mo
                       </span>
                     </div>
@@ -491,7 +479,7 @@ export function CarDetailPage() {
                             onClick={() => setAnnualRate(rate)}
                             className={`px-2.5 py-1 rounded-full text-[11px] font-semibold tabular-nums transition-colors cursor-pointer ${
                               annualRate === rate
-                                ? 'bg-[#E63918] text-white'
+                                ? 'bg-[#0B2559] text-white'
                                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                             }`}
                           >
@@ -586,8 +574,7 @@ export function CarDetailPage() {
                           className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors"
                         />
 
-                        <p className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                        <p className="text-[11px] text-slate-500">
                           Phone numbers are masked before storing; no login required.
                         </p>
 

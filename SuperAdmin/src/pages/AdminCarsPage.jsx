@@ -191,7 +191,7 @@ export function AdminCarsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'autoza-vehicles.csv';
+    a.download = 'mahaveer-motors-vehicles.csv';
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -233,7 +233,7 @@ export function AdminCarsPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h2 className="font-headline text-2xl font-semibold text-on-surface">All Vehicles</h2>
-            <p className="text-sm text-on-surface-variant">Manage and monitor all vehicle listings on Autoza.</p>
+            <p className="text-sm text-on-surface-variant">Manage and monitor all vehicle listings on Mahaveer Motors.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <button
@@ -365,7 +365,7 @@ export function AdminCarsPage() {
           </span>
           <h3 className="font-headline text-xl font-semibold text-on-surface">No Vehicles Match Your Filters</h3>
           <p className="text-sm text-on-surface-variant max-w-md">
-            Try clearing filters or add a new vehicle listing to the Autoza inventory.
+            Try clearing filters or add a new vehicle listing to the Mahaveer Motors inventory.
           </p>
           <div className="flex items-center gap-3 mt-2">
             <button

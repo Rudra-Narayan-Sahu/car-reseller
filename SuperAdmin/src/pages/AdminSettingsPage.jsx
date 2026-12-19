@@ -239,7 +239,7 @@ export function AdminSettingsPage() {
                 required
                 value={newAdminForm.email}
                 onChange={(e) => setNewAdminForm((p) => ({ ...p, email: e.target.value }))}
-                placeholder="ananya.verma@autoza.in"
+                placeholder="ananya.verma@mahaveermotors.in"
                 className="rounded-xl border border-outline-strong bg-surface-canvas px-3.5 py-2.5 text-sm"
               />
             </label>

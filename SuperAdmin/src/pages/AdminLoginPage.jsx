@@ -52,9 +52,12 @@ export function AdminLoginPage() {
 
       <div className="flex items-center justify-center gap-3 mb-7">
         <BrandLogo size="lg" />
-        <h1 className="font-headline text-[26px] font-bold tracking-tight text-on-surface">
-          SuperAdmin Login
-        </h1>
+        <div className="flex flex-col">
+          <h1 className="font-headline text-2xl font-bold tracking-tight text-on-surface leading-tight">
+            Mahaveer Motors
+          </h1>
+          <span className="text-xs font-medium text-on-surface-variant">SuperAdmin Portal</span>
+        </div>
       </div>
 
       <div className="w-full max-w-[460px] bg-surface border border-outline rounded-[24px] p-7 sm:p-10 shadow-[0_10px_34px_rgba(25,25,25,0.05)]">
@@ -160,7 +163,7 @@ export function AdminLoginPage() {
       </div>
 
       <footer className="mt-7 flex flex-wrap items-center justify-center gap-2 text-[13px] text-on-surface-variant">
-        <span>Protected by Autoza Admin Security</span>
+        <span>Protected by Mahaveer Motors Admin Security</span>
         <span aria-hidden="true">·</span>
         <a href={marketplaceUrl} className="font-medium text-on-surface hover:text-primary transition-colors">
           Back to Marketplace
