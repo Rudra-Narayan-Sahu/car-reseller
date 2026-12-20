@@ -3,8 +3,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../api/adminApi.js';
 import { AdminLayout } from '../components/AdminLayout.jsx';
-import { StatusBadge } from '../components/StatusBadge.jsx';
-import { formatINR, formatShortDate } from '../utils/formatters.js';
 
 export function AdminDashboardPage() {
   const [data, setData] = useState(null);
@@ -106,43 +104,6 @@ export function AdminDashboardPage() {
                 View Log <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
-          </section>
-
-          <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            {[
-              { title: 'Recent Car Additions', rows: data?.recentAdditions || [], dateField: 'createdAt' },
-              { title: 'Recent Updates', rows: data?.recentUpdates || [], dateField: 'updatedAt' },
-            ].map((panel) => (
-              <div key={panel.title} className="bg-surface border border-outline rounded-2xl p-6 flex flex-col gap-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-headline text-lg font-semibold text-on-surface">{panel.title}</h2>
-                  <Link to="/cars" className="text-xs font-semibold text-primary hover:underline">
-                    View All
-                  </Link>
-                </div>
-
-                {panel.rows.length === 0 ? (
-                  <p className="text-sm text-on-surface-variant py-6 text-center">No vehicles recorded yet.</p>
-                ) : (
-                  <div className="divide-y divide-outline">
-                    {panel.rows.map((car) => (
-                      <div key={car.id} className="py-3 flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-on-surface truncate">{car.name}</p>
-                          <p className="text-xs text-on-surface-variant">
-                            {car.brandName} · {formatShortDate(car[panel.dateField])}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-3 shrink-0">
-                          <span className="text-sm font-semibold tabular-nums">{formatINR(car.sellingPrice)}</span>
-                          <StatusBadge car={car} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
           </section>
         </>
       )}

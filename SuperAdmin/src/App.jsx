@@ -6,6 +6,7 @@ import { AdminCarsPage } from './pages/AdminCarsPage.jsx';
 import { AdminDashboardPage } from './pages/AdminDashboardPage.jsx';
 import { AdminInquiriesPage } from './pages/AdminInquiriesPage.jsx';
 import { AdminLoginPage } from './pages/AdminLoginPage.jsx';
+import { AdminLogsPage } from './pages/AdminLogsPage.jsx';
 import { AdminNotFoundPage } from './pages/AdminNotFoundPage.jsx';
 import { AdminSettingsPage } from './pages/AdminSettingsPage.jsx';
 
@@ -23,6 +24,7 @@ export function App() {
               <Route path="/dashboard" element={<AdminDashboardPage />} />
               <Route path="/cars" element={<AdminCarsPage />} />
               <Route path="/inquiries" element={<AdminInquiriesPage />} />
+              <Route path="/logs" element={<AdminLogsPage />} />
               <Route path="/settings" element={<AdminSettingsPage />} />
             </Route>
 

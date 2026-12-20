@@ -6,6 +6,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  ScrollText,
   Search,
   Settings,
   X,
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/cars', label: 'Manage Cars', icon: Car },
   { to: '/inquiries', label: 'WhatsApp Inquiries', icon: MessageSquare },
+  { to: '/logs', label: 'Logs', icon: ScrollText },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 

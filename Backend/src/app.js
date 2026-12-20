@@ -7,7 +7,7 @@ import { env } from './config/env.js';
 import { mountOpenApiDocs } from './docs/openapi.js';
 import { AuthorizationError } from './errors/AppError.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
-import { publicApiLimiter } from './middlewares/rateLimiters.js';
+import { adminApiLimiter, publicApiLimiter } from './middlewares/rateLimiters.js';
 import { requestContext } from './middlewares/requestContext.js';
 import { adminsRouter as defaultAdminsRouter } from './modules/auth/admins.routes.js';
 import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
@@ -15,6 +15,7 @@ import { adminCarsRouter as defaultAdminCarsRouter } from './modules/cars/cars.a
 import { publicCarsRouter as defaultPublicCarsRouter } from './modules/cars/cars.public.routes.js';
 import { catalogRouter as defaultCatalogRouter } from './modules/catalog/catalog.routes.js';
 import { adminDashboardRouter as defaultAdminDashboardRouter } from './modules/dashboard/dashboard.routes.js';
+import { adminLogsRouter as defaultAdminLogsRouter } from './modules/audit/audit.admin.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { adminInquiriesRouter as defaultAdminInquiriesRouter } from './modules/inquiries/inquiries.admin.routes.js';
 import { publicInquiriesRouter as defaultPublicInquiriesRouter } from './modules/inquiries/inquiries.public.routes.js';
@@ -27,6 +28,7 @@ export function createApp({
   adminCarsRouter = defaultAdminCarsRouter,
   adminMediaRouter = defaultAdminMediaRouter,
   adminDashboardRouter = defaultAdminDashboardRouter,
+  adminLogsRouter = defaultAdminLogsRouter,
   adminInquiriesRouter = defaultAdminInquiriesRouter,
   publicCarsRouter = defaultPublicCarsRouter,
   catalogRouter = defaultCatalogRouter,
@@ -109,9 +111,11 @@ export function createApp({
   app.use('/api/v1/inquiries', publicInquiriesRouter);
   app.use('/api/v1', catalogRouter);
 
+  app.use('/api/v1/admin', adminApiLimiter);
   app.use('/api/v1/admin/auth', authRouter);
   app.use('/api/v1/admin/admins', adminsRouter);
   app.use('/api/v1/admin/dashboard', adminDashboardRouter);
+  app.use('/api/v1/admin/logs', adminLogsRouter);
   app.use('/api/v1/admin/cars', adminCarsRouter);
   app.use('/api/v1/admin/inquiries', adminInquiriesRouter);
   app.use('/api/v1/admin', adminMediaRouter);

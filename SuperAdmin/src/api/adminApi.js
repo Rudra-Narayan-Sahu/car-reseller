@@ -65,4 +65,13 @@ export const adminApi = {
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return apiRequest(`/admin/inquiries${suffix}`, { auth: true });
   },
+
+  listLogs: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    });
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiRequest(`/admin/logs${suffix}`, { auth: true });
+  },
 };

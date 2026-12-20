@@ -1,4 +1,8 @@
+import { db as defaultDb } from '../../config/database.js';
+import { buildPaginationMeta, normalizePagination } from '../../utils/pagination.js';
 import { auditRepository } from './audit.repository.js';
+import { toAuditLogEntryDTO, WARNING_AUDIT_ACTIONS } from './audit.schema.js';
+import { getRuntimeLogs } from './runtimeLogBuffer.js';
 
 export const AUDIT_ACTIONS = Object.freeze({
   AUTH_LOGIN_SUCCESS: 'AUTH_LOGIN_SUCCESS',
@@ -19,16 +23,116 @@ export const AUDIT_ACTIONS = Object.freeze({
   CAR_IMAGE_DELETED: 'CAR_IMAGE_DELETED',
 });
 
-export const auditService = {
-  async record(executor, { adminId, action, entityType, entityId = null, changes = null, ipAddress = null, requestId = null }) {
-    return auditRepository.recordAuditLog(executor, {
-      adminId,
-      action,
-      entityType,
-      entityId,
-      changes,
-      ipAddress,
-      requestId,
-    });
-  },
-};
+function matchesRuntimeFilters(entry, { level, search }) {
+  if (level === 'info') return false;
+  if (level === 'warn' && entry.level !== 'WARN') return false;
+  if (level === 'error' && entry.level !== 'ERROR') return false;
+  if (level === 'warnings' && entry.level !== 'WARN' && entry.level !== 'ERROR') return false;
+
+  if (search) {
+    const needle = search.toLowerCase();
+    const haystack = [entry.action, entry.entityType, entry.message, entry.requestId, entry.ipAddress]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    if (!haystack.includes(needle)) return false;
+  }
+  return true;
+}
+
+export function createAuditService({
+  db = defaultDb,
+  auditRepo = auditRepository,
+  readRuntimeLogs = getRuntimeLogs,
+} = {}) {
+  return {
+    async record(executor, { adminId, action, entityType, entityId = null, changes = null, ipAddress = null, requestId = null }) {
+      return auditRepo.recordAuditLog(executor, {
+        adminId,
+        action,
+        entityType,
+        entityId,
+        changes,
+        ipAddress,
+        requestId,
+      });
+    },
+
+    async listLogs(query = {}) {
+      const pagination = normalizePagination({ page: query.page, limit: query.limit, maxLimit: 100 });
+      const level = query.level || 'all';
+      const source = query.source || 'all';
+      const search = (query.search || '').trim();
+
+      const allRuntime = readRuntimeLogs();
+      const summaryDb = auditRepo.countAuditLogSummary
+        ? await auditRepo.countAuditLogSummary(db, WARNING_AUDIT_ACTIONS)
+        : { totalAudit: 0, warningAudit: 0 };
+
+      const runtimeAlerts = allRuntime.length;
+      const summary = {
+        totalAudit: summaryDb.totalAudit,
+        warningLogs: summaryDb.warningAudit + runtimeAlerts,
+        runtimeAlerts,
+      };
+
+      const filteredRuntime =
+        source === 'audit' ? [] : allRuntime.filter((entry) => matchesRuntimeFilters(entry, { level, search }));
+
+      if (source === 'system' || level === 'error') {
+        const paged = filteredRuntime.slice(pagination.offset, pagination.offset + pagination.limit);
+        return {
+          items: paged,
+          summary,
+          meta: buildPaginationMeta({
+            page: pagination.page,
+            limit: pagination.limit,
+            total: filteredRuntime.length,
+          }),
+        };
+      }
+
+      if (source === 'audit') {
+        const { rows, total } = await auditRepo.findAuditLogs(db, {
+          warningActions: WARNING_AUDIT_ACTIONS,
+          level,
+          search,
+          limit: pagination.limit,
+          offset: pagination.offset,
+        });
+        return {
+          items: rows.map(toAuditLogEntryDTO),
+          summary,
+          meta: buildPaginationMeta({ page: pagination.page, limit: pagination.limit, total }),
+        };
+      }
+
+      // Unified source === 'all': fetch enough recent audit rows to merge cleanly with recent runtime alerts
+      const fetchCap = Math.min(Math.max(pagination.offset + pagination.limit, 50), 500);
+      const { rows, total: dbTotal } = await auditRepo.findAuditLogs(db, {
+        warningActions: WARNING_AUDIT_ACTIONS,
+        level,
+        search,
+        limit: fetchCap,
+        offset: 0,
+      });
+
+      const merged = [...rows.map(toAuditLogEntryDTO), ...filteredRuntime].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+
+      const items = merged.slice(pagination.offset, pagination.offset + pagination.limit);
+      return {
+        items,
+        summary,
+        meta: buildPaginationMeta({
+          page: pagination.page,
+          limit: pagination.limit,
+          total: dbTotal + filteredRuntime.length,
+        }),
+      };
+    },
+  };
+}
+
+export const auditService = createAuditService();
