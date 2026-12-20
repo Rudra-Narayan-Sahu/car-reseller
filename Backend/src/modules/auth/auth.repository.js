@@ -9,6 +9,10 @@ export const authRepository = {
     return executor('admins').where({ id: adminId }).first();
   },
 
+  async findAdminByIdForUpdate(trx, adminId) {
+    return trx('admins').where({ id: adminId }).forUpdate().first();
+  },
+
   async findAllAdmins(executor = db) {
     return executor('admins')
       .select('id', 'email', 'full_name', 'role', 'is_active', 'last_login_at', 'created_at')

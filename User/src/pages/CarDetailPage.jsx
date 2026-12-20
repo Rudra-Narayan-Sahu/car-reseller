@@ -19,7 +19,8 @@ import { CarCarousel } from '../components/CarCarousel.jsx';
 import { CarImageFrame } from '../components/CarImageFrame.jsx';
 import { Footer } from '../components/Footer.jsx';
 import { Navbar } from '../components/Navbar.jsx';
-import { WhatsappInquiryModal } from '../components/WhatsappInquiryModal.jsx';
+import { CarDetailSkeleton } from '../components/Skeletons.jsx';
+import { getCarWhatsappHref } from '../config/showroom.js';
 import { useCompare } from '../context/CompareContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
 import { calculateEstimatedEmi, formatINR, formatKm, formatShortDate } from '../utils/formatters.js';
@@ -35,6 +36,7 @@ export function CarDetailPage() {
 
   const [car, setCar] = useState(null);
   const [similarCars, setSimilarCars] = useState([]);
+  const [similarLoading, setSimilarLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedImageUrl, setSelectedImageUrl] = useState('');
@@ -45,7 +47,8 @@ export function CarDetailPage() {
   const [tenureMonths, setTenureMonths] = useState(48);
   const [annualRate, setAnnualRate] = useState(9.75);
 
-  // Embedded WhatsApp form state
+  // Embedded optional note toggle & inquiry state
+  const [showCustomForm, setShowCustomForm] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [note, setNote] = useState('');
@@ -55,15 +58,14 @@ export function CarDetailPage() {
   const [whatsappLink, setWhatsappLink] = useState('');
   const lastSubmitAt = useRef(0);
 
-  // Modal state for Similar Cars WhatsApp CTA
-  const [modalCar, setModalCar] = useState(null);
-
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setSimilarLoading(true);
     setError('');
     setWhatsappLink('');
     setInquiryError('');
+    setShowCustomForm(false);
 
     userApi
       .getCarDetail(carIdOrSlug, { signal: controller.signal })
@@ -77,16 +79,26 @@ export function CarDetailPage() {
           userApi
             .getSimilarCars(detail.id, 6, { signal: controller.signal })
             .then((simRes) => setSimilarCars(simRes.data || []))
-            .catch(() => setSimilarCars([]));
+            .catch(() => setSimilarCars([]))
+            .finally(() => {
+              if (!controller.signal.aborted) setSimilarLoading(false);
+            });
+        } else {
+          setSimilarCars([]);
+          setSimilarLoading(false);
         }
       })
       .catch((err) => {
         if (err?.name !== 'AbortError') {
           setError(err?.message || 'Vehicle not found or no longer available.');
           setCar(null);
+          setSimilarCars([]);
+          setSimilarLoading(false);
         }
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
     return () => controller.abort();
   }, [carIdOrSlug]);
@@ -177,10 +189,7 @@ export function CarDetailPage() {
           </Link>
 
           {loading ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <div className="lg:col-span-7 h-[480px] rounded-3xl bg-white border border-slate-200 animate-pulse" />
-              <div className="lg:col-span-5 h-[480px] rounded-3xl bg-white border border-slate-200 animate-pulse" />
-            </div>
+            <CarDetailSkeleton />
           ) : error || !car ? (
             <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center flex flex-col items-center gap-3">
               {/* <AlertCircle className="w-10 h-10 text-[#E63918]" aria-hidden="true" /> */}
@@ -493,100 +502,133 @@ export function CarDetailPage() {
                     </p>
                   </div>
 
-                  {/* Direct WhatsApp Concierge Form */}
-                  <div className="pt-2 border-t border-slate-100">
-                    <h2 className="font-display text-base font-bold text-[#0B2559] mb-1">
-                      Contact Showroom on WhatsApp
-                    </h2>
-                    <p className="text-xs text-slate-500 mb-3">
-                      {isSold
-                        ? 'Inquiries are closed because this vehicle is sold.'
-                        : 'Send your interest with one click — opens prefilled WhatsApp chat.'}
-                    </p>
+                  {/* Direct WhatsApp Concierge */}
+                  <div className="pt-2 border-t border-slate-100 flex flex-col gap-3">
+                    <div>
+                      <h2 className="font-display text-base font-bold text-[#0B2559] mb-1">
+                        Contact Showroom on WhatsApp
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        {isSold
+                          ? 'Inquiries are closed because this vehicle is sold.'
+                          : 'Opens a direct WhatsApp message with full car details.'}
+                      </p>
+                    </div>
 
-                    {inquiryError && (
-                      <div className="mb-3 rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
-                        {inquiryError}
-                      </div>
+                    {!isSold && getCarWhatsappHref(car) ? (
+                      <a
+                        href={getCarWhatsappHref(car)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => userApi.trackWhatsappClick(car.id)}
+                        className="min-h-[44px] py-2.5 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all"
+                      >
+                        <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                        <span>Chat on WhatsApp</span>
+                      </a>
+                    ) : (
+                      <span className="min-h-[44px] py-2.5 px-5 rounded-full bg-slate-200 text-slate-500 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-not-allowed">
+                        <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                        <span>{isSold ? 'Vehicle Sold' : 'WhatsApp Unavailable'}</span>
+                      </span>
                     )}
 
-                    {whatsappLink ? (
-                      <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex flex-col gap-2.5 text-center">
-                        <p className="text-xs font-bold text-emerald-900">WhatsApp inquiry logged cleanly.</p>
-                        <a
-                          href={whatsappLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="min-h-[40px] py-2 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all"
-                        >
-                          <span>Open WhatsApp Chat</span>
-                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                        </a>
-                      </div>
-                    ) : (
-                      <form onSubmit={handleDirectInquiry} className="flex flex-col gap-2.5">
-                        {/* Hidden anti-spam honeypot */}
-                        <input
-                          type="text"
-                          name="website"
-                          tabIndex={-1}
-                          autoComplete="off"
-                          aria-hidden="true"
-                          value={websiteHoneypot}
-                          onChange={(e) => setWebsiteHoneypot(e.target.value)}
-                          className="hidden"
-                        />
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          <input
-                            id="detail-customer-name"
-                            name="customer_name"
-                            type="text"
-                            maxLength={100}
-                            disabled={isSold}
-                            value={customerName}
-                            onChange={(e) => setCustomerName(e.target.value)}
-                            placeholder="Your Name (Optional)"
-                            className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors"
-                          />
-                          <input
-                            id="detail-customer-phone"
-                            name="customer_phone"
-                            type="tel"
-                            maxLength={20}
-                            disabled={isSold}
-                            value={customerPhone}
-                            onChange={(e) => setCustomerPhone(e.target.value)}
-                            placeholder="Mobile (Optional)"
-                            className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors tabular-nums"
-                          />
-                        </div>
-
-                        <textarea
-                          id="detail-inquiry-note"
-                          name="note"
-                          rows={2}
-                          maxLength={300}
-                          disabled={isSold}
-                          value={note}
-                          onChange={(e) => setNote(e.target.value)}
-                          placeholder="Ask about inspection, test drive or final offer..."
-                          className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors"
-                        />
-
-                        <p className="text-[11px] text-slate-500">
-                          Phone numbers are masked before storing; no login required.
-                        </p>
-
+                    {!isSold && (
+                      <div>
                         <button
-                          type="submit"
-                          disabled={isSold || submitting}
-                          className="mt-1 min-h-[44px] py-2.5 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] disabled:bg-slate-200 disabled:text-slate-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed"
+                          type="button"
+                          onClick={() => setShowCustomForm((prev) => !prev)}
+                          className="text-xs font-semibold text-[#0B2559] hover:text-[#E63918] transition-colors cursor-pointer"
                         >
-                          <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                          <span>{isSold ? 'Vehicle Sold' : submitting ? 'Connecting...' : 'Enquire on WhatsApp'}</span>
+                          {showCustomForm ? 'Hide custom message options −' : '+ Add custom name or test-drive note (optional)'}
                         </button>
-                      </form>
+
+                        {showCustomForm && (
+                          <div className="mt-3 flex flex-col gap-2.5">
+                            {inquiryError && (
+                              <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                                {inquiryError}
+                              </div>
+                            )}
+
+                            {whatsappLink ? (
+                              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex flex-col gap-2.5 text-center">
+                                <p className="text-xs font-bold text-emerald-900">Custom WhatsApp message ready.</p>
+                                <a
+                                  href={whatsappLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="min-h-[40px] py-2 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all"
+                                >
+                                  <span>Open WhatsApp Chat</span>
+                                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                                </a>
+                              </div>
+                            ) : (
+                              <form onSubmit={handleDirectInquiry} className="flex flex-col gap-2.5">
+                                {/* Hidden anti-spam honeypot */}
+                                <input
+                                  type="text"
+                                  name="website"
+                                  tabIndex={-1}
+                                  autoComplete="off"
+                                  aria-hidden="true"
+                                  value={websiteHoneypot}
+                                  onChange={(e) => setWebsiteHoneypot(e.target.value)}
+                                  className="hidden"
+                                />
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                  <input
+                                    id="detail-customer-name"
+                                    name="customer_name"
+                                    type="text"
+                                    maxLength={100}
+                                    value={customerName}
+                                    onChange={(e) => setCustomerName(e.target.value)}
+                                    placeholder="Your Name (Optional)"
+                                    className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors"
+                                  />
+                                  <input
+                                    id="detail-customer-phone"
+                                    name="customer_phone"
+                                    type="tel"
+                                    maxLength={20}
+                                    value={customerPhone}
+                                    onChange={(e) => setCustomerPhone(e.target.value)}
+                                    placeholder="Mobile (Optional)"
+                                    className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors tabular-nums"
+                                  />
+                                </div>
+
+                                <textarea
+                                  id="detail-inquiry-note"
+                                  name="note"
+                                  rows={2}
+                                  maxLength={300}
+                                  value={note}
+                                  onChange={(e) => setNote(e.target.value)}
+                                  placeholder="Ask about inspection, test drive or final offer..."
+                                  className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#0B2559] focus:ring-2 focus:ring-[#0B2559]/10 transition-colors"
+                                />
+
+                                <p className="text-[11px] text-slate-500">
+                                  Phone numbers are masked before storing; no login required.
+                                </p>
+
+                                <button
+                                  type="submit"
+                                  disabled={submitting}
+                                  className="min-h-[40px] py-2 px-5 rounded-full bg-[#0B2559] hover:bg-[#12367E] active:scale-[0.99] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed"
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>{submitting ? 'Connecting...' : 'Send Custom Message on WhatsApp'}</span>
+                                </button>
+                              </form>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -596,7 +638,7 @@ export function CarDetailPage() {
         </div>
 
         {/* Similar Cars (Strictly from /cars/:id/similar) */}
-        {car && similarCars.length > 0 && (
+        {car && (similarLoading || similarCars.length > 0) && (
           <div className="mt-10">
             <CarCarousel
               eyebrow="You Might Also Consider"
@@ -604,7 +646,7 @@ export function CarDetailPage() {
               actionLabel="Browse More →"
               actionTo={`/cars?category=${encodeURIComponent(car.category?.slug || '')}`}
               cars={similarCars}
-              onWhatsappClick={setModalCar}
+              loading={similarLoading}
               sectionBg="bg-white"
             />
           </div>
@@ -612,8 +654,6 @@ export function CarDetailPage() {
       </main>
 
       <Footer />
-
-      <WhatsappInquiryModal car={modalCar} onClose={() => setModalCar(null)} />
 
       {/* Fullscreen Photo Gallery Lightbox */}
       {lightboxOpen &&

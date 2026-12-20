@@ -111,4 +111,59 @@ describe('CacheManager (Milestone 3)', () => {
     expect(res.value).toEqual([{ id: 9 }]);
     expect(cache.getMetrics().errors).toBe(1);
   });
+
+  it('canonicalizes carDetail cache keys across zero-padded IDs & mixed-case slugs and bumps unset Redis namespaces 1 -> 2', async () => {
+    expect(cacheKeys.carDetail('0101', 2)).toBe('autoza:v1:cars:detail:v2:101');
+    expect(cacheKeys.carDetail(101, 2)).toBe('autoza:v1:cars:detail:v2:101');
+    expect(cacheKeys.carDetail('2022-HYUNDAI-Creta-SX', 2)).toBe(
+      'autoza:v1:cars:detail:v2:2022-hyundai-creta-sx'
+    );
+
+    // Real ioredis behavior when namespace starts empty (unset): SET NX '1' + INCR yields '2' (never '1')
+    const emptyStore = new Map();
+    const realStyleRedis = {
+      async get(k) {
+        return emptyStore.has(k) ? emptyStore.get(k) : null;
+      },
+      async set(k, v) {
+        emptyStore.set(k, v);
+        return 'OK';
+      },
+      pipeline() {
+        const ops = [];
+        const p = {
+          set(k, v, mode) {
+            ops.push(['set', k, v, mode]);
+            return p;
+          },
+          incr(k) {
+            ops.push(['incr', k]);
+            return p;
+          },
+          del(...ks) {
+            ops.push(['del', ks]);
+            return p;
+          },
+          async exec() {
+            for (const op of ops) {
+              if (op[0] === 'set') {
+                if (op[3] !== 'NX' || !emptyStore.has(op[1])) emptyStore.set(op[1], String(op[2]));
+              } else if (op[0] === 'incr') {
+                emptyStore.set(op[1], String(Number(emptyStore.get(op[1]) || 0) + 1));
+              } else if (op[0] === 'del') {
+                for (const k of op[1]) emptyStore.delete(k);
+              }
+            }
+            return [];
+          },
+        };
+        return p;
+      },
+    };
+
+    const cache = new CacheManager({ redis: realStyleRedis, readyCheck: () => true });
+    expect(await cache.getNamespaceVersion(CACHE_NAMESPACES.CARS)).toBe(1);
+    await cache.invalidateCarMutation({ carId: 101, slug: '2022-hyundai-creta-sx' });
+    expect(await cache.getNamespaceVersion(CACHE_NAMESPACES.CARS)).toBe(2);
+  });
 });

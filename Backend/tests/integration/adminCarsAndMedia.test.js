@@ -113,6 +113,9 @@ function createInMemoryInventoryHarness() {
     async hasPrimaryImage(_ex, carId) {
       return images.some((i) => i.car_id === Number(carId) && i.is_primary);
     },
+    async findImageByIdForUpdate(_trx, imageId) {
+      return images.find((i) => i.id === Number(imageId)) || null;
+    },
     async insertCarImages(_trx, rows) {
       const inserted = rows.map((r) => ({ id: nextImgId++, created_at: new Date(), ...r }));
       images.push(...inserted);
@@ -342,5 +345,52 @@ describe('Admin Cars & Media HTTP Integration (Milestone 3)', () => {
     expect(uploadRes.status).toBe(500);
     expect(harness.storage.uploadImage).toHaveBeenCalledTimes(1);
     expect(harness.storage.deleteImage).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks deleting the sole remaining image of a PUBLISHED car (409) until unpublished', async () => {
+    const { app, images, storage } = createInMemoryInventoryHarness();
+    const token = await signAccessToken({ adminId: 1, role: 'SUPER_ADMIN', email: 'admin@autoza.local' });
+
+    const createRes = await request(app)
+      .post('/api/v1/admin/cars')
+      .set('Authorization', `Bearer ${token}`)
+      .send(samplePayload);
+    const carId = createRes.body.data.id;
+
+    const uploadRes = await request(app)
+      .post(`/api/v1/admin/cars/${carId}/images`)
+      .set('Authorization', `Bearer ${token}`)
+      .attach('images', VALID_PNG_BUFFER, 'sole.png');
+    expect(uploadRes.status).toBe(201);
+    const soleImgId = uploadRes.body.data[0].id;
+
+    const publishRes = await request(app)
+      .patch(`/api/v1/admin/cars/${carId}/status`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ publication_status: 'PUBLISHED' });
+    expect(publishRes.status).toBe(200);
+
+    // Deleting last image while PUBLISHED must fail with 409 and preserve asset
+    const blockedDelete = await request(app)
+      .delete(`/api/v1/admin/images/${soleImgId}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(blockedDelete.status).toBe(409);
+    expect(blockedDelete.body.error.code).toBe('CONFLICT');
+    expect(images).toHaveLength(1);
+    expect(storage.deleteImage).not.toHaveBeenCalled();
+
+    // Moving back to DRAFT allows deleting the image cleanly
+    const unpublishRes = await request(app)
+      .patch(`/api/v1/admin/cars/${carId}/status`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ publication_status: 'DRAFT' });
+    expect(unpublishRes.status).toBe(200);
+
+    const allowedDelete = await request(app)
+      .delete(`/api/v1/admin/images/${soleImgId}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(allowedDelete.status).toBe(200);
+    expect(images).toHaveLength(0);
+    expect(storage.deleteImage).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,10 +1,11 @@
 import { Car } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getSafeImageUrl } from '../utils/security.js';
 
 /**
  * Renders ONLY verified car image URLs returned by the Autoza API.
- * Never injects placeholder/random stock image URLs; displays a clean icon frame if missing or broken.
+ * Never injects placeholder/random stock image URLs; displays a shimmer skeleton while loading
+ * and a clean icon frame if missing or broken.
  */
 export function CarImageFrame({
   src,
@@ -15,10 +16,16 @@ export function CarImageFrame({
   darkPlaceholder = false,
 }) {
   const safeSrc = getSafeImageUrl(src);
+  const imgRef = useRef(null);
+  const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     setFailed(false);
+    const alreadyReady = Boolean(
+      safeSrc && imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0
+    );
+    setLoaded(alreadyReady);
   }, [safeSrc]);
 
   if (!safeSrc || failed) {
@@ -35,14 +42,22 @@ export function CarImageFrame({
   }
 
   return (
-    <div className={`overflow-hidden ${className}`.trim()}>
+    <div className={`relative overflow-hidden ${className}`.trim()}>
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className={`absolute inset-0 ${darkPlaceholder ? 'skeleton-shimmer-dark' : 'skeleton-shimmer'}`}
+        />
+      )}
       <img
+        ref={imgRef}
         src={safeSrc}
         alt={alt}
         loading={loading}
         referrerPolicy="no-referrer"
+        onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
-        className={imgClassName}
+        className={`${imgClassName} transition-opacity duration-200 ${loaded ? 'opacity-100' : 'opacity-0'}`.trim()}
       />
     </div>
   );

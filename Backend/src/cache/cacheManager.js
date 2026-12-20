@@ -107,9 +107,17 @@ export class CacheManager {
 
     try {
       const pipeline = this.redis.pipeline();
+      if (typeof pipeline.set === 'function') {
+        // Initialize missing namespace keys to 1 before INCR so version bumps 1 -> 2 on first mutation
+        pipeline.set(CACHE_NAMESPACES.CARS, '1', 'NX');
+        pipeline.set(CACHE_NAMESPACES.ADMIN_DASH, '1', 'NX');
+      }
       pipeline.incr(CACHE_NAMESPACES.CARS);
       pipeline.incr(CACHE_NAMESPACES.ADMIN_DASH);
       if (includeCatalog) {
+        if (typeof pipeline.set === 'function') {
+          pipeline.set(CACHE_NAMESPACES.CATALOG, '1', 'NX');
+        }
         pipeline.incr(CACHE_NAMESPACES.CATALOG);
       }
       if (carId) {
@@ -131,6 +139,9 @@ export class CacheManager {
   async invalidateAdminDashboard() {
     if (!this.#isAvailable()) return;
     try {
+      if (typeof this.redis.set === 'function') {
+        await this.redis.set(CACHE_NAMESPACES.ADMIN_DASH, '1', 'NX');
+      }
       await this.redis.incr(CACHE_NAMESPACES.ADMIN_DASH);
     } catch (err) {
       this.metrics.errors += 1;

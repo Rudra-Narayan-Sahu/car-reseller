@@ -32,6 +32,7 @@ export function createApp({
   catalogRouter = defaultCatalogRouter,
   recommendationRouter = defaultRecommendationRouter,
   publicInquiriesRouter = defaultPublicInquiriesRouter,
+  enableApiDocs = !env.IS_PRODUCTION || env.ENABLE_API_DOCS,
 } = {}) {
   const app = express();
 
@@ -77,7 +78,7 @@ export function createApp({
         service: 'Autoza REST API',
         version: 'v1',
         health: '/health/ready',
-        docs: '/api/v1/docs',
+        ...(enableApiDocs ? { docs: '/api/v1/docs' } : {}),
       },
       requestId: res.req?.requestId ?? null,
     });
@@ -99,7 +100,9 @@ export function createApp({
     });
   });
 
-  mountOpenApiDocs(app);
+  if (enableApiDocs) {
+    mountOpenApiDocs(app);
+  }
 
   app.use('/api/v1/cars', publicCarsRouter);
   app.use('/api/v1/recommendations', recommendationRouter);

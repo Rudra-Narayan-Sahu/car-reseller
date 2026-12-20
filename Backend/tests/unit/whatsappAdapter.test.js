@@ -8,8 +8,11 @@ describe('WhatsAppAdapter (Milestone 5)', () => {
     const { whatsappUrl, messagePreview } = adapter.buildClickToChatUrl({
       car: {
         manufacturing_year: 2022,
-        name: 'Hyundai Creta SX',
+        name: '2022 Hyundai Creta SX',
         brand_name: 'Hyundai',
+        kilometers_driven: 24500,
+        fuel_type_name: 'Petrol',
+        transmission_type_name: 'CVT',
         selling_price: '1250000.00',
         slug: '2022-hyundai-creta-sx-101',
       },
@@ -18,7 +21,9 @@ describe('WhatsAppAdapter (Milestone 5)', () => {
     });
 
     expect(whatsappUrl.startsWith('https://wa.me/919876543210?text=')).toBe(true);
-    expect(messagePreview).toContain('2022 Hyundai Creta SX');
+    expect(messagePreview).toContain('Namaste M/S Mahaveer Motors!');
+    expect(messagePreview).toContain('2022 Hyundai Creta SX (24,500 km, Petrol, CVT) priced at ₹12,50,000.');
+    expect(messagePreview).not.toContain('2022 2022');
     expect(messagePreview).toContain('Ref: 2022-hyundai-creta-sx-101');
     expect(messagePreview).toContain('Name: Aarav');
   });

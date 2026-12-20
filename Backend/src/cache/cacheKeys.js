@@ -15,6 +15,14 @@ export const CACHE_TTLS = Object.freeze({
   ADMIN_DASHBOARD: 60,
 });
 
+export function canonicalCarIdentifier(idOrSlug) {
+  const trimmed = String(idOrSlug ?? '').trim();
+  if (/^\d+$/.test(trimmed)) {
+    return String(Number(trimmed));
+  }
+  return trimmed.toLowerCase();
+}
+
 export const cacheKeys = {
   carList(nsVersion, queryHash) {
     return `autoza:v1:cars:list:v${nsVersion}:${queryHash}`;
@@ -22,8 +30,11 @@ export const cacheKeys = {
   featuredCars(nsVersion, limit) {
     return `autoza:v1:cars:featured:v${nsVersion}:${limit}`;
   },
-  carDetail(idOrSlug) {
-    return `autoza:v1:cars:detail:${String(idOrSlug)}`;
+  carDetail(idOrSlug, nsVersion = null) {
+    const normalized = canonicalCarIdentifier(idOrSlug);
+    return nsVersion
+      ? `autoza:v1:cars:detail:v${nsVersion}:${normalized}`
+      : `autoza:v1:cars:detail:${normalized}`;
   },
   similarCars(carId, nsVersion, limit) {
     return `autoza:v1:cars:similar:${carId}:v${nsVersion}:${limit}`;

@@ -1,14 +1,17 @@
 import { Check, Fuel, Gauge, GitCompareArrows, MessageCircle, Settings2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { userApi } from '../api/userApi.js';
+import { getCarWhatsappHref } from '../config/showroom.js';
 import { useCompare } from '../context/CompareContext.jsx';
 import { calculateEstimatedEmi, formatINR, formatKm } from '../utils/formatters.js';
 import { CarImageFrame } from './CarImageFrame.jsx';
 
-export function CarCard({ car, onWhatsappClick, compact = false }) {
+export function CarCard({ car, compact = false }) {
   const { isCompared, toggleCompare } = useCompare();
   const compared = isCompared(car.id);
   const estEmi = calculateEstimatedEmi(car.sellingPrice);
   const isSold = car.availabilityStatus === 'SOLD';
+  const whatsappHref = !isSold ? getCarWhatsappHref(car) : null;
 
   return (
     <article
@@ -107,15 +110,23 @@ export function CarCard({ car, onWhatsappClick, compact = false }) {
             >
               View Details
             </Link>
-            <button
-              type="button"
-              disabled={isSold}
-              onClick={() => onWhatsappClick?.(car)}
-              className="min-h-[38px] py-2 px-3 rounded-full bg-[#E63918] hover:bg-[#C82E11] active:scale-[0.99] disabled:bg-slate-200 disabled:text-slate-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:cursor-not-allowed"
-            >
-              <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{isSold ? 'Sold' : 'WhatsApp'}</span>
-            </button>
+            {whatsappHref ? (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => userApi.trackWhatsappClick(car.id)}
+                className="min-h-[38px] py-2 px-3 rounded-full bg-[#E63918] hover:bg-[#C82E11] active:scale-[0.99] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all"
+              >
+                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>WhatsApp</span>
+              </a>
+            ) : (
+              <span className="min-h-[38px] py-2 px-3 rounded-full bg-slate-200 text-slate-500 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-not-allowed">
+                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{isSold ? 'Sold' : 'WhatsApp'}</span>
+              </span>
+            )}
           </div>
         </div>
       </div>

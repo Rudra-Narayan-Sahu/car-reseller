@@ -6,6 +6,7 @@ import { AdminCarsPage } from './pages/AdminCarsPage.jsx';
 import { AdminDashboardPage } from './pages/AdminDashboardPage.jsx';
 import { AdminInquiriesPage } from './pages/AdminInquiriesPage.jsx';
 import { AdminLoginPage } from './pages/AdminLoginPage.jsx';
+import { AdminNotFoundPage } from './pages/AdminNotFoundPage.jsx';
 import { AdminSettingsPage } from './pages/AdminSettingsPage.jsx';
 
 export function App() {
@@ -25,7 +26,7 @@ export function App() {
               <Route path="/settings" element={<AdminSettingsPage />} />
             </Route>
 
-            <Route path="*" element={<Navigate to="/login" replace />} />
+            <Route path="*" element={<AdminNotFoundPage />} />
           </Routes>
         </AuthProvider>
       </BrowserRouter>

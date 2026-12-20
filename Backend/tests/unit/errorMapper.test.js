@@ -24,6 +24,22 @@ describe('mapErrorToAppError()', () => {
     expect(mapped.code).toBe('CONFLICT');
   });
 
+  it('maps ERR_JOSE_* algorithm/token errors to 401 AuthenticationError', () => {
+    const algErr = mapErrorToAppError({ code: 'ERR_JOSE_ALG_NOT_ALLOWED' });
+    expect(algErr.statusCode).toBe(401);
+    expect(algErr.code).toBe('AUTHENTICATION_ERROR');
+
+    const unsupportedErr = mapErrorToAppError({ code: 'ERR_JOSE_NOT_SUPPORTED' });
+    expect(unsupportedErr.statusCode).toBe(401);
+    expect(unsupportedErr.code).toBe('AUTHENTICATION_ERROR');
+  });
+
+  it('maps body-parser entity.too.large errors to 413 PayloadTooLargeError', () => {
+    const mapped = mapErrorToAppError({ type: 'entity.too.large', status: 413 });
+    expect(mapped.statusCode).toBe(413);
+    expect(mapped.code).toBe('PAYLOAD_TOO_LARGE');
+  });
+
   it('masks unexpected errors as generic 500 Internal server error', () => {
     const mapped = mapErrorToAppError(new Error('SELECT * FROM admins password_hash leak'));
     expect(mapped.statusCode).toBe(500);

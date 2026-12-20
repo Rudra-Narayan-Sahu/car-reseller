@@ -15,8 +15,9 @@ import { CarImageFrame } from '../components/CarImageFrame.jsx';
 import { Footer } from '../components/Footer.jsx';
 import { HomeShowcaseSections } from '../components/HomeShowcaseSections.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { HeroCarSkeleton, PopularBrandsSkeleton, SkeletonBox } from '../components/Skeletons.jsx';
 import { ShowroomTrustSection } from '../components/ShowroomTrustSection.jsx';
-import { WhatsappInquiryModal } from '../components/WhatsappInquiryModal.jsx';
+import { getCarWhatsappHref } from '../config/showroom.js';
 import { useCompare } from '../context/CompareContext.jsx';
 import { formatINR, formatKm } from '../utils/formatters.js';
 
@@ -46,8 +47,6 @@ export function HomePage() {
   const [quickFuel, setQuickFuel] = useState('');
   const [quickTransmission, setQuickTransmission] = useState('');
 
-  const [inquiryCar, setInquiryCar] = useState(null);
-
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
@@ -73,7 +72,9 @@ export function HomePage() {
           setLatestCars([]);
         }
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
     return () => controller.abort();
   }, []);
@@ -125,7 +126,13 @@ export function HomePage() {
                   className="min-h-[46px] px-7 py-2.5 rounded-full bg-[#E63918] hover:bg-[#C82E11] active:scale-[0.99] text-white text-sm font-semibold inline-flex items-center gap-2 shadow-sm transition-all"
                 >
                   <span>
-                    Browse {totalAvailable} Available Car{totalAvailable === 1 ? '' : 's'}
+                    {loading ? (
+                      <>
+                        Browse <SkeletonBox as="span" variant="dark" className="inline-block h-3.5 w-6 rounded align-middle mx-0.5" /> Available Cars
+                      </>
+                    ) : (
+                      `Browse ${totalAvailable} Available Car${totalAvailable === 1 ? '' : 's'}`
+                    )}
                   </span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
@@ -140,11 +147,20 @@ export function HomePage() {
 
               <div className="pt-4 mt-1 border-t border-white/15 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-300 tabular-nums">
                 <span>
-                  <strong className="font-semibold text-white">{totalAvailable}</strong> Live Listed{' '}
-                  {totalAvailable === 1 ? 'Vehicle' : 'Vehicles'}
+                  {loading ? (
+                    <SkeletonBox as="span" variant="dark" className="inline-block h-3.5 w-6 rounded align-middle mr-1" />
+                  ) : (
+                    <strong className="font-semibold text-white">{totalAvailable}</strong>
+                  )}{' '}
+                  Live Listed {!loading && totalAvailable === 1 ? 'Vehicle' : 'Vehicles'}
                 </span>
                 <span>
-                  <strong className="font-semibold text-white">{brandsWithCounts.length}</strong> Showroom Brands
+                  {loading ? (
+                    <SkeletonBox as="span" variant="dark" className="inline-block h-3.5 w-5 rounded align-middle mr-1" />
+                  ) : (
+                    <strong className="font-semibold text-white">{brandsWithCounts.length}</strong>
+                  )}{' '}
+                  Showroom Brands
                 </span>
                 <span>Pandara, Bhubaneswar Hub</span>
               </div>
@@ -153,7 +169,7 @@ export function HomePage() {
             {/* Right Column: Hero Featured Car (Strictly from Live API) */}
             <div className="lg:col-span-5">
               {loading ? (
-                <div className="h-[400px] rounded-3xl bg-white/10 border border-white/15 animate-pulse" />
+                <HeroCarSkeleton />
               ) : heroCar ? (
                 <div className="rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-5 shadow-2xl flex flex-col gap-4">
                   <div className="flex items-center justify-between gap-2">
@@ -220,14 +236,23 @@ export function HomePage() {
                     >
                       Inspect Full Specs
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => setInquiryCar(heroCar)}
-                      className="min-h-[40px] py-2 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>WhatsApp Deal</span>
-                    </button>
+                    {heroCar.availabilityStatus !== 'SOLD' && getCarWhatsappHref(heroCar) ? (
+                      <a
+                        href={getCarWhatsappHref(heroCar)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => userApi.trackWhatsappClick(heroCar.id)}
+                        className="min-h-[40px] py-2 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>WhatsApp Deal</span>
+                      </a>
+                    ) : (
+                      <span className="min-h-[40px] py-2 px-4 rounded-full bg-white/15 text-slate-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-not-allowed">
+                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{heroCar.availabilityStatus === 'SOLD' ? 'Sold' : 'WhatsApp Deal'}</span>
+                      </span>
+                    )}
                   </div>
                 </div>
               ) : (
@@ -258,7 +283,13 @@ export function HomePage() {
                     Quick Search
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 mt-0.5 tabular-nums">
-                    Filter from {totalAvailable} inspected live car{totalAvailable === 1 ? '' : 's'} at M/S Mahaveer Motors
+                    {loading ? (
+                      <>
+                        Filter from <SkeletonBox as="span" className="inline-block h-3.5 w-6 rounded align-middle mx-0.5" /> inspected live cars at M/S Mahaveer Motors
+                      </>
+                    ) : (
+                      `Filter from ${totalAvailable} inspected live car${totalAvailable === 1 ? '' : 's'} at M/S Mahaveer Motors`
+                    )}
                   </p>
                 </div>
                 <span className="text-xs font-semibold text-[#E63918]">
@@ -367,7 +398,9 @@ export function HomePage() {
             </form>
 
             {/* Browse by Popular Brands */}
-            {popularBrands.length > 0 && (
+            {loading ? (
+              <PopularBrandsSkeleton />
+            ) : popularBrands.length > 0 && (
               <div className="flex flex-col gap-5">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                   <div>
@@ -423,7 +456,6 @@ export function HomePage() {
           cars={featuredCars}
           loading={loading}
           emptyMessage="No featured cars are currently marked in inventory."
-          onWhatsappClick={setInquiryCar}
           sectionBg="bg-slate-50"
         />
 
@@ -436,7 +468,6 @@ export function HomePage() {
           cars={latestCars}
           loading={loading}
           emptyMessage="No available vehicles published yet."
-          onWhatsappClick={setInquiryCar}
           sectionBg="bg-white"
         />
 
@@ -448,8 +479,6 @@ export function HomePage() {
       </main>
 
       <Footer />
-
-      <WhatsappInquiryModal car={inquiryCar} onClose={() => setInquiryCar(null)} />
     </div>
   );
 }

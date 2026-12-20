@@ -1,0 +1,128 @@
+/*
+ * From Uiverse.io by preet_7613 - https://uiverse.io/preet_7613/new-cougar-63
+ * MIT License, Copyright (c) preet_7613 (Preet)
+ */
+
+.mahaveer-face-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 260px;
+  max-width: 100%;
+  background: transparent;
+  color: var(--color-navy, #0b2559);
+}
+
+.mahaveer-face-container .mahaveer-face {
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+}
+
+.mahaveer-face-container .mahaveer-face__eyes,
+.mahaveer-face-container .mahaveer-face__eye-lid,
+.mahaveer-face-container .mahaveer-face__mouth-left,
+.mahaveer-face-container .mahaveer-face__mouth-right,
+.mahaveer-face-container .mahaveer-face__nose,
+.mahaveer-face-container .mahaveer-face__pupil {
+  animation: mahaveer-face-eyes 1s 0.3s forwards;
+}
+
+.mahaveer-face-container .mahaveer-face__eye-lid,
+.mahaveer-face-container .mahaveer-face__pupil {
+  animation-duration: 4s;
+  animation-delay: 1.3s;
+  animation-iteration-count: infinite;
+}
+
+.mahaveer-face-container .mahaveer-face__eye-lid {
+  animation-name: mahaveer-face-eye-lid;
+}
+
+.mahaveer-face-container .mahaveer-face__mouth-left {
+  animation-name: mahaveer-face-mouth-left;
+}
+
+.mahaveer-face-container .mahaveer-face__mouth-right {
+  animation-name: mahaveer-face-mouth-right;
+}
+
+.mahaveer-face-container .mahaveer-face__nose {
+  animation-name: mahaveer-face-nose;
+}
+
+.mahaveer-face-container .mahaveer-face__pupil {
+  animation-name: mahaveer-face-pupil;
+}
+
+@keyframes mahaveer-face-eye-lid {
+  0%,
+  40%,
+  45%,
+  100% {
+    transform: translateY(0);
+  }
+  42.5% {
+    transform: translateY(17.5px);
+  }
+}
+
+@keyframes mahaveer-face-eyes {
+  from {
+    transform: translateY(112.5px);
+  }
+  to {
+    transform: translateY(15px);
+  }
+}
+
+@keyframes mahaveer-face-pupil {
+  0%,
+  37.5%,
+  40%,
+  45%,
+  87.5%,
+  100% {
+    stroke-dashoffset: 0;
+    transform: translate(0, 0);
+  }
+  12.5%,
+  25%,
+  62.5%,
+  75% {
+    transform: translate(-35px, 0);
+  }
+  42.5% {
+    stroke-dashoffset: 35;
+    transform: translate(0, 17.5px);
+  }
+}
+
+@keyframes mahaveer-face-mouth-left {
+  from,
+  50% {
+    stroke-dashoffset: -102;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mahaveer-face-mouth-right {
+  from,
+  50% {
+    stroke-dashoffset: 102;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mahaveer-face-nose {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(0, 22.5px);
+  }
+}

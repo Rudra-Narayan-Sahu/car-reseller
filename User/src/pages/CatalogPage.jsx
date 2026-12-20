@@ -15,7 +15,7 @@ import { userApi } from '../api/userApi.js';
 import { CarCard } from '../components/CarCard.jsx';
 import { Footer } from '../components/Footer.jsx';
 import { Navbar } from '../components/Navbar.jsx';
-import { WhatsappInquiryModal } from '../components/WhatsappInquiryModal.jsx';
+import { CarCardSkeleton, CatalogFilterPillsSkeleton, SkeletonBox } from '../components/Skeletons.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
 import { formatLakhs } from '../utils/formatters.js';
 
@@ -42,6 +42,7 @@ export function CatalogPage() {
   const { savedIds, savedCount } = useWishlist();
 
   const [metadata, setMetadata] = useState({ categories: [], brands: [], fuelTypes: [], transmissionTypes: [] });
+  const [metaLoading, setMetaLoading] = useState(true);
   const [cars, setCars] = useState([]);
   const [meta, setMeta] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
@@ -49,7 +50,6 @@ export function CatalogPage() {
 
   const [viewMode, setViewMode] = useState('grid');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [inquiryCar, setInquiryCar] = useState(null);
 
   const q = searchParams.get('q') || '';
   const category = searchParams.get('category') || '';
@@ -82,10 +82,14 @@ export function CatalogPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    setMetaLoading(true);
     userApi
       .getFiltersMetadata({ signal: controller.signal })
       .then((res) => setMetadata(res.data || { categories: [], brands: [], fuelTypes: [], transmissionTypes: [] }))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setMetaLoading(false);
+      });
     return () => controller.abort();
   }, []);
 
@@ -113,7 +117,9 @@ export function CatalogPage() {
           setMeta({ page: 1, limit: valid.length || 12, total: valid.length, totalPages: 1 });
         })
         .catch(() => setCars([]))
-        .finally(() => setLoading(false));
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
 
       return () => controller.abort();
     }
@@ -147,7 +153,9 @@ export function CatalogPage() {
           setCars([]);
         }
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
     return () => controller.abort();
   }, [q, category, brand, fuel, transmission, minPrice, maxPrice, minYear, maxKm, featured, savedOnly, savedIds, sort, page]);
@@ -321,21 +329,25 @@ export function CatalogPage() {
           >
             All
           </button>
-          {(metadata.fuelTypes || []).map((ft) => {
-            const active = fuel.toUpperCase() === ft.code;
-            return (
-              <button
-                key={ft.id}
-                type="button"
-                onClick={() => updateParam({ fuel: active ? '' : ft.code, saved: false })}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                  active ? 'bg-[#0B2559] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                {ft.name}
-              </button>
-            );
-          })}
+          {metaLoading && (metadata.fuelTypes || []).length === 0 ? (
+            <CatalogFilterPillsSkeleton count={3} />
+          ) : (
+            (metadata.fuelTypes || []).map((ft) => {
+              const active = fuel.toUpperCase() === ft.code;
+              return (
+                <button
+                  key={ft.id}
+                  type="button"
+                  onClick={() => updateParam({ fuel: active ? '' : ft.code, saved: false })}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    active ? 'bg-[#0B2559] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {ft.name}
+                </button>
+              );
+            })
+          )}
         </div>
       </div>
 
@@ -352,21 +364,25 @@ export function CatalogPage() {
           >
             All
           </button>
-          {(metadata.transmissionTypes || []).map((t) => {
-            const active = transmission.toUpperCase() === t.code;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => updateParam({ transmission: active ? '' : t.code, saved: false })}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                  active ? 'bg-[#0B2559] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                {t.name}
-              </button>
-            );
-          })}
+          {metaLoading && (metadata.transmissionTypes || []).length === 0 ? (
+            <CatalogFilterPillsSkeleton count={2} />
+          ) : (
+            (metadata.transmissionTypes || []).map((t) => {
+              const active = transmission.toUpperCase() === t.code;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => updateParam({ transmission: active ? '' : t.code, saved: false })}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    active ? 'bg-[#0B2559] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {t.name}
+                </button>
+              );
+            })
+          )}
         </div>
       </div>
 
@@ -470,7 +486,11 @@ export function CatalogPage() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-xs font-semibold text-slate-600 tabular-nums">
-              Showing {cars.length} of {meta.total} car{meta.total === 1 ? '' : 's'}
+              {loading ? (
+                <SkeletonBox as="span" className="inline-block h-4 w-32 rounded-full align-middle" />
+              ) : (
+                `Showing ${cars.length} of ${meta.total} car${meta.total === 1 ? '' : 's'}`
+              )}
             </span>
 
             <div className="hidden sm:inline-flex rounded-full border border-slate-200 bg-white p-0.5">
@@ -528,11 +548,23 @@ export function CatalogPage() {
             )}
 
             {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <div key={n} className="h-[390px] rounded-2xl bg-white border border-slate-200 animate-pulse" />
-                ))}
-              </div>
+              viewMode === 'slide' ? (
+                <div aria-busy="true" aria-label="Loading vehicles" className="flex gap-5 overflow-hidden pb-3">
+                  {[1, 2, 3, 4].map((n) => (
+                    <CarCardSkeleton key={n} compact />
+                  ))}
+                </div>
+              ) : (
+                <div
+                  aria-busy="true"
+                  aria-label="Loading vehicles"
+                  className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5"
+                >
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <CarCardSkeleton key={n} />
+                  ))}
+                </div>
+              )
             ) : cars.length === 0 ? (
               <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center flex flex-col items-center gap-3">
                 <p className="font-display text-lg font-bold text-[#0B2559]">
@@ -554,13 +586,13 @@ export function CatalogPage() {
             ) : viewMode === 'slide' ? (
               <div className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-3 no-scrollbar">
                 {cars.map((car) => (
-                  <CarCard key={car.id} car={car} compact onWhatsappClick={setInquiryCar} />
+                  <CarCard key={car.id} car={car} compact />
                 ))}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                 {cars.map((car) => (
-                  <CarCard key={car.id} car={car} onWhatsappClick={setInquiryCar} />
+                  <CarCard key={car.id} car={car} />
                 ))}
               </div>
             )}
@@ -636,8 +668,6 @@ export function CatalogPage() {
         )}
 
       <Footer />
-
-      <WhatsappInquiryModal car={inquiryCar} onClose={() => setInquiryCar(null)} />
     </div>
   );
 }

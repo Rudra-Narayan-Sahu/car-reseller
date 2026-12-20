@@ -57,4 +57,15 @@ export const userApi = {
   getRecommendations: (params = {}, options = {}) =>
     publicRequest(`/recommendations${buildQuery(params)}`, options),
   createWhatsappInquiry: (payload) => publicRequest('/inquiries/whatsapp', { method: 'POST', body: payload }),
+  trackWhatsappClick: (carId) => {
+    const id = Number(carId);
+    if (!Number.isInteger(id) || id <= 0) return;
+    fetch(`${API_BASE}/inquiries/whatsapp`, {
+      method: 'POST',
+      credentials: 'omit',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ car_id: id }),
+    }).catch(() => {});
+  },
 };

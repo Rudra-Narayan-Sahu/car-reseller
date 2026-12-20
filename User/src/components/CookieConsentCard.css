@@ -1,0 +1,110 @@
+/*
+ * From Uiverse.io by vinodjangid07 - https://uiverse.io/vinodjangid07/lazy-rattlesnake-93
+ * MIT License, Copyright (c) vinodjangid07 (Vinod Jangid)
+ */
+
+.mahaveer-cookie-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-color: rgba(6, 24, 61, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.mahaveer-cookie-card {
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  min-height: 220px;
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-outline, #e2e8f0);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 30px;
+  gap: 13px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 20px 44px rgba(6, 24, 61, 0.22);
+}
+
+.mahaveer-cookie-card__svg {
+  width: 50px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.mahaveer-cookie-card__svg g path {
+  fill: var(--color-navy, #0b2559);
+}
+
+.mahaveer-cookie-card__heading {
+  margin: 0;
+  font-family: var(--font-display, "Rubik", sans-serif);
+  font-size: 1.2em;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--color-navy, #0b2559);
+}
+
+.mahaveer-cookie-card__description {
+  margin: 0;
+  font-family: var(--font-body, "Rubik", sans-serif);
+  text-align: center;
+  font-size: 0.72em;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--color-on-surface-variant, #475569);
+}
+
+.mahaveer-cookie-card__actions {
+  display: flex;
+  gap: 20px;
+  flex-direction: row;
+  align-items: center;
+}
+
+.mahaveer-cookie-card__accept {
+  width: 80px;
+  height: 30px;
+  background-color: var(--color-primary, #e63918);
+  transition-duration: 0.2s;
+  transition-property: background-color, transform;
+  border: none;
+  color: var(--color-on-primary, #ffffff);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: 20px;
+}
+
+.mahaveer-cookie-card__decline {
+  width: 80px;
+  height: 30px;
+  background-color: var(--color-outline, #e2e8f0);
+  transition-duration: 0.2s;
+  transition-property: background-color, transform;
+  color: var(--color-navy, #0b2559);
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: 20px;
+}
+
+.mahaveer-cookie-card__decline:hover {
+  background-color: var(--color-outline-strong, #cbd5e1);
+  transition-duration: 0.2s;
+}
+
+.mahaveer-cookie-card__accept:hover {
+  background-color: var(--color-primary-hover, #c82e11);
+  transition-duration: 0.2s;
+}

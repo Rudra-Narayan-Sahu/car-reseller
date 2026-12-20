@@ -8,8 +8,8 @@ import { BrandLogo } from './BrandLogo.jsx';
 const NAV_LINKS = [
   { to: '/', label: 'Home' },
   { to: '/cars', label: 'Buy Cars' },
-  { to: '/cars?featured=true', label: 'Featured' },
   { to: '/about', label: 'About Us' },
+  { to: '/faq', label: 'FAQ' },
   { to: '/privacy', label: 'Trust & Privacy' },
 ];
 
@@ -26,12 +26,9 @@ export function Navbar() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
-  const isFeaturedQuery = new URLSearchParams(location.search).get('featured') === 'true';
-
   function isNavItemActive(to) {
     if (to === '/') return location.pathname === '/';
-    if (to === '/cars?featured=true') return location.pathname === '/cars' && isFeaturedQuery;
-    if (to === '/cars') return location.pathname.startsWith('/cars') && !isFeaturedQuery;
+    if (to === '/cars') return location.pathname.startsWith('/cars');
     return location.pathname === to;
   }
 

@@ -66,7 +66,8 @@ export function createPublicCarsService({
     },
 
     async getCarDetail(carIdOrSlug) {
-      const cacheKey = cacheKeys.carDetail(carIdOrSlug);
+      const carsNs = await cache.getNamespaceVersion(CACHE_NAMESPACES.CARS);
+      const cacheKey = carsNs ? cacheKeys.carDetail(carIdOrSlug, carsNs) : null;
 
       const result = await cache.getOrSet(cacheKey, CACHE_TTLS.CAR_DETAIL, async () => {
         const car = await carsRepo.findPublicCarByIdOrSlug(db, carIdOrSlug);
@@ -81,15 +82,14 @@ export function createPublicCarsService({
     },
 
     async getSimilarCars({ carId, limit = 4 }) {
-      const parentCar = await carsRepo.findPublicCarByIdOrSlug(db, carId);
-      if (!parentCar) {
-        throw new NotFoundError('Car not found');
-      }
-
+      const canonicalId = Number(carId);
       const carsNs = await cache.getNamespaceVersion(CACHE_NAMESPACES.CARS);
-      const cacheKey = carsNs ? cacheKeys.similarCars(parentCar.id, carsNs, limit) : null;
+      const cacheKey = carsNs ? cacheKeys.similarCars(canonicalId, carsNs, limit) : null;
 
-      return cache.getOrSet(cacheKey, CACHE_TTLS.CAR_SIMILAR, async () => {
+      const result = await cache.getOrSet(cacheKey, CACHE_TTLS.CAR_SIMILAR, async () => {
+        const parentCar = await carsRepo.findPublicCarByIdOrSlug(db, canonicalId);
+        if (!parentCar) return null;
+
         const rows = await carsRepo.findSimilarCars(db, {
           carId: parentCar.id,
           categoryId: parentCar.category_id,
@@ -98,6 +98,12 @@ export function createPublicCarsService({
         });
         return rows.map(toPublicCarDTO);
       });
+
+      if (!result.value) {
+        throw new NotFoundError('Car not found');
+      }
+
+      return result;
     },
   };
 }

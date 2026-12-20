@@ -10,6 +10,8 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
+import { userApi } from '../api/userApi.js';
+import { getCarWhatsappHref } from '../config/showroom.js';
 import { useCompare } from '../context/CompareContext.jsx';
 import { calculateEstimatedEmi, formatINR, formatKm } from '../utils/formatters.js';
 import { CarImageFrame } from './CarImageFrame.jsx';
@@ -17,7 +19,7 @@ import { CarImageFrame } from './CarImageFrame.jsx';
 const DOWN_PAYMENT_OPTIONS = [10, 20, 30];
 const TENURE_OPTIONS = [36, 48, 60];
 
-export function CompareTrayModal({ onWhatsappClick }) {
+export function CompareTrayModal() {
   const {
     compareCars,
     compareCount,
@@ -385,18 +387,26 @@ export function CompareTrayModal({ onWhatsappClick }) {
                                   >
                                     Full Specs
                                   </Link>
-                                  <button
-                                    type="button"
-                                    disabled={isSold}
-                                    onClick={() => {
-                                      setCompareOpen(false);
-                                      onWhatsappClick?.(car);
-                                    }}
-                                    className="py-1.5 px-2 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed"
-                                  >
-                                    <MessageCircle className="w-3 h-3" aria-hidden="true" />
-                                    <span>{isSold ? 'Sold' : 'WhatsApp'}</span>
-                                  </button>
+                                  {!isSold && getCarWhatsappHref(car) ? (
+                                    <a
+                                      href={getCarWhatsappHref(car)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => {
+                                        userApi.trackWhatsappClick(car.id);
+                                        setCompareOpen(false);
+                                      }}
+                                      className="py-1.5 px-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors"
+                                    >
+                                      <MessageCircle className="w-3 h-3" aria-hidden="true" />
+                                      <span>WhatsApp</span>
+                                    </a>
+                                  ) : (
+                                    <span className="py-1.5 px-2 rounded-full bg-slate-200 text-slate-500 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-not-allowed">
+                                      <MessageCircle className="w-3 h-3" aria-hidden="true" />
+                                      <span>{isSold ? 'Sold' : 'WhatsApp'}</span>
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                             </th>

@@ -91,24 +91,56 @@ export function createAuthService({
 
       const validPassword = await verifyPassword(admin.password_hash, password);
       if (!validPassword) {
-        const nextAttempts = Number(admin.failed_login_attempts || 0) + 1;
-        const shouldLock = nextAttempts >= MAX_FAILED_ATTEMPTS;
-        const lockedUntil = shouldLock ? new Date(Date.now() + LOCK_DURATION_MS) : null;
+        const alreadyLockedDuringRace = await db.transaction(async (trx) => {
+          const currentRow = authRepo.findAdminByIdForUpdate
+            ? await authRepo.findAdminByIdForUpdate(trx, admin.id)
+            : await authRepo.findAdminById(trx, admin.id);
 
-        await authRepo.updateLoginFailure(db, admin.id, {
-          failedAttempts: nextAttempts,
-          lockedUntil,
+          if (!currentRow) return false;
+
+          if (currentRow.locked_until && new Date(currentRow.locked_until).getTime() > Date.now()) {
+            await auditSvc.record(trx, {
+              adminId: admin.id,
+              action: AUDIT_ACTIONS.AUTH_LOGIN_LOCKED,
+              entityType: 'admin',
+              entityId: admin.id,
+              ipAddress,
+              requestId,
+            });
+            return true;
+          }
+
+          const priorLockExpired =
+            currentRow.locked_until && new Date(currentRow.locked_until).getTime() <= Date.now();
+          const currentAttempts = priorLockExpired ? 0 : Number(currentRow.failed_login_attempts || 0);
+          const nextAttempts = currentAttempts + 1;
+          const shouldLock = nextAttempts >= MAX_FAILED_ATTEMPTS;
+          const lockedUntil = shouldLock ? new Date(Date.now() + LOCK_DURATION_MS) : null;
+
+          await authRepo.updateLoginFailure(trx, admin.id, {
+            failedAttempts: nextAttempts,
+            lockedUntil,
+          });
+
+          await auditSvc.record(trx, {
+            adminId: admin.id,
+            action: shouldLock ? AUDIT_ACTIONS.AUTH_LOGIN_LOCKED : AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
+            entityType: 'admin',
+            entityId: admin.id,
+            changes: { failed_attempts: nextAttempts, locked: shouldLock },
+            ipAddress,
+            requestId,
+          });
+
+          return false;
         });
 
-        await auditSvc.record(db, {
-          adminId: admin.id,
-          action: shouldLock ? AUDIT_ACTIONS.AUTH_LOGIN_LOCKED : AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
-          entityType: 'admin',
-          entityId: admin.id,
-          changes: { failed_attempts: nextAttempts, locked: shouldLock },
-          ipAddress,
-          requestId,
-        });
+        if (alreadyLockedDuringRace) {
+          throw new AppError('Account temporarily locked due to repeated failed login attempts', {
+            statusCode: 423,
+            code: 'ACCOUNT_LOCKED',
+          });
+        }
 
         throw new AuthenticationError('Invalid email or password');
       }

@@ -20,7 +20,10 @@ export function mapErrorToAppError(err) {
     return new ValidationError('Request validation failed', details);
   }
 
-  // Malformed JSON payload from express.json()
+  // Malformed or oversized request body from express.json() / express.urlencoded()
+  if (err?.type === 'entity.too.large' || err?.statusCode === 413 || err?.status === 413) {
+    return new PayloadTooLargeError('Request payload exceeds maximum allowed size');
+  }
   if (err?.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400)) {
     return new ValidationError('Malformed JSON request body');
   }
@@ -33,12 +36,12 @@ export function mapErrorToAppError(err) {
     return new ValidationError(err.message);
   }
 
-  // jose JWT errors
-  if (typeof err?.code === 'string' && err.code.startsWith('ERR_JWT_')) {
+  // jose JWT / JWS / algorithm policy errors
+  if (
+    typeof err?.code === 'string' &&
+    (err.code.startsWith('ERR_JWT_') || err.code.startsWith('ERR_JWS_') || err.code.startsWith('ERR_JOSE_'))
+  ) {
     return new AuthenticationError('Invalid or expired access token');
-  }
-  if (err?.code === 'ERR_JWS_INVALID' || err?.code === 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED') {
-    return new AuthenticationError('Invalid access token');
   }
 
   // TiDB / mysql2 SQL errors

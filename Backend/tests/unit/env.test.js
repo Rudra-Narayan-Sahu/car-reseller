@@ -59,9 +59,26 @@ describe('loadEnv()', () => {
     });
 
     expect(cfg.COOKIE_SAME_SITE).toBe('none');
+    expect(cfg.ENABLE_API_DOCS).toBe(false);
     expect(cfg.CORS_ALLOWED_ORIGINS).toEqual([
       'https://autoza-user.vercel.app',
       'https://autoza-admin.vercel.app',
     ]);
+  });
+
+  it('allows explicit ENABLE_API_DOCS opt-in in production only when requested', () => {
+    const cfg = loadEnv({
+      NODE_ENV: 'production',
+      DB_HOST: 'tidb.example.com',
+      DB_USER: 'app',
+      DB_PASSWORD: 'pw',
+      DB_NAME: 'autoza_prod',
+      JWT_ACCESS_SECRET: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+      CLOUDINARY_CLOUD_NAME: 'demo-cloud',
+      CLOUDINARY_API_KEY: '123456',
+      CLOUDINARY_API_SECRET: 'secret',
+      ENABLE_API_DOCS: 'true',
+    });
+    expect(cfg.ENABLE_API_DOCS).toBe(true);
   });
 });

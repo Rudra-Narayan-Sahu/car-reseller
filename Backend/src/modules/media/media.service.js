@@ -1,7 +1,7 @@
 import { cacheManager as defaultCacheManager } from '../../cache/cacheManager.js';
 import { db as defaultDb } from '../../config/database.js';
 import { logger as defaultLogger } from '../../config/logger.js';
-import { NotFoundError, ValidationError } from '../../errors/AppError.js';
+import { ConflictError, NotFoundError, ValidationError } from '../../errors/AppError.js';
 import { cloudinaryStorage as defaultStorage } from '../../integrations/storage/cloudinaryStorage.js';
 import { MAX_IMAGES_PER_CAR } from '../../integrations/storage/storageAdapter.js';
 import { AUDIT_ACTIONS, auditService as defaultAuditService } from '../audit/audit.service.js';
@@ -137,12 +137,41 @@ export function createMediaService({
 
     async deleteImage({ imageId, adminId, ipAddress, requestId }) {
       const { deleted, carSlug } = await db.transaction(async (trx) => {
+        let car = null;
+
+        if (mediaRepo.findImageByIdForUpdate) {
+          const target = await mediaRepo.findImageByIdForUpdate(trx, imageId);
+          if (!target) {
+            throw new NotFoundError('Image not found');
+          }
+
+          car = await carsRepo.findByIdForUpdate(trx, target.car_id);
+          if (car && !car.deleted_at && car.publication_status === 'PUBLISHED') {
+            const totalImages = await mediaRepo.countImagesByCarId(trx, target.car_id);
+            if (totalImages <= 1) {
+              throw new ConflictError(
+                'Cannot delete the last image of a published car; unpublish or upload another image first'
+              );
+            }
+          }
+        }
+
         const existing = await mediaRepo.deleteImageAndPromoteNext(trx, imageId);
         if (!existing) {
           throw new NotFoundError('Image not found');
         }
 
-        const car = await carsRepo.findByIdForUpdate(trx, existing.car_id);
+        if (!car) {
+          car = await carsRepo.findByIdForUpdate(trx, existing.car_id);
+          if (car && !car.deleted_at && car.publication_status === 'PUBLISHED') {
+            const remainingImages = await mediaRepo.countImagesByCarId(trx, existing.car_id);
+            if (remainingImages === 0) {
+              throw new ConflictError(
+                'Cannot delete the last image of a published car; unpublish or upload another image first'
+              );
+            }
+          }
+        }
 
         await auditSvc.record(trx, {
           adminId,

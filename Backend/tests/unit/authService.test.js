@@ -6,19 +6,37 @@ function createInMemoryAuthDeps(initialAdmins = []) {
   const tokens = [];
   const audits = [];
   let nextTokenId = 1;
+  let txChain = Promise.resolve();
 
   const mockDb = {
     async transaction(fn) {
-      return fn(mockDb);
+      // Serialize transactions in tests to mirror InnoDB/TiDB row locks on SELECT ... FOR UPDATE
+      const prev = txChain;
+      let release;
+      txChain = new Promise((resolve) => {
+        release = resolve;
+      });
+      await prev;
+      try {
+        return await fn(mockDb);
+      } finally {
+        release();
+      }
     },
   };
 
   const authRepo = {
     async findAdminByEmail(_ex, email) {
-      return admins.find((a) => a.email === email) || null;
+      const found = admins.find((a) => a.email === email);
+      return found ? { ...found } : null;
     },
     async findAdminById(_ex, id) {
-      return admins.find((a) => a.id === id) || null;
+      const found = admins.find((a) => a.id === id);
+      return found ? { ...found } : null;
+    },
+    async findAdminByIdForUpdate(_trx, id) {
+      const found = admins.find((a) => a.id === id);
+      return found ? { ...found } : null;
     },
     async updateLoginFailure(_ex, id, { failedAttempts, lockedUntil }) {
       const a = admins.find((x) => x.id === id);
@@ -193,4 +211,36 @@ describe('AuthService security flows (Milestone 2)', () => {
     const session2 = await svc.login({ email: 'admin@autoza.local', password: 'NewStrongPass456' });
     expect(session2.accessToken).not.toBe(session1.accessToken);
   }, 15000);
+
+  it('serializes concurrent failed login attempts via transaction lock and prevents lockout bypass', async () => {
+    const pwHash = await hashPassword('StrongPass1234');
+    const deps = createInMemoryAuthDeps([
+      {
+        id: 1,
+        email: 'admin@autoza.local',
+        full_name: 'Super Admin',
+        password_hash: pwHash,
+        role: 'SUPER_ADMIN',
+        is_active: true,
+        failed_login_attempts: 0,
+        locked_until: null,
+      },
+    ]);
+
+    const svc = createAuthService({ db: deps.mockDb, authRepo: deps.authRepo, auditSvc: deps.auditSvc });
+
+    // 5 concurrent invalid attempts read identical snapshot failed_login_attempts=0 at t=0
+    const results = await Promise.allSettled(
+      Array.from({ length: 5 }, () => svc.login({ email: 'admin@autoza.local', password: 'WrongPassword!' }))
+    );
+
+    expect(results.every((r) => r.status === 'rejected' && r.reason.statusCode === 401)).toBe(true);
+    expect(deps.admins[0].failed_login_attempts).toBe(5);
+    expect(deps.admins[0].locked_until).toBeTruthy();
+
+    await expect(svc.login({ email: 'admin@autoza.local', password: 'StrongPass1234' })).rejects.toMatchObject({
+      statusCode: 423,
+      code: 'ACCOUNT_LOCKED',
+    });
+  }, 20000);
 });

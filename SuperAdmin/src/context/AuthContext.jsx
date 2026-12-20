@@ -73,6 +73,7 @@ export function AuthProvider({ children }) {
       } catch {
         // Always clear local state even if network/token already expired
       } finally {
+        setAccessToken(null, { broadcastClear: true });
         clearSession();
       }
     },

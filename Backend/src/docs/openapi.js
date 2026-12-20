@@ -378,11 +378,14 @@ export function mountOpenApiDocs(app) {
     res.json(spec);
   });
 
-  // Relax CSP only on Swagger UI path so inline swagger assets render cleanly
+  // Apply scoped CSP on Swagger UI so UI renders without stripping framing/base-uri protections
   app.use(
     '/api/v1/docs',
     (_req, res, next) => {
-      res.removeHeader('Content-Security-Policy');
+      res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'"
+      );
       next();
     },
     swaggerUi.serve,

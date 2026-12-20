@@ -13,7 +13,7 @@ function normalizeApiBase(raw) {
   return trimmed || '/api/v1';
 }
 
-const API_BASE = normalizeApiBase(import.meta.env.VITE_API_BASE_URL);
+const API_BASE = normalizeApiBase(import.meta.env?.VITE_API_BASE_URL);
 
 export class ApiError extends Error {
   constructor(message, { status = 500, code = 'UNKNOWN_ERROR', details = null } = {}) {
@@ -25,12 +25,49 @@ export class ApiError extends Error {
   }
 }
 
+const AUTH_BROADCAST_CHANNEL_NAME = 'autoza_admin_auth_channel';
+const REFRESH_LOCK_NAME = 'autoza_admin_refresh_lock';
+
 let inMemoryAccessToken = null;
 let refreshPromise = null;
 let onSessionExpiredCallback = null;
+let recentBroadcastRefresh = null;
 
-export function setAccessToken(token) {
+const authChannel =
+  typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(AUTH_BROADCAST_CHANNEL_NAME) : null;
+
+if (authChannel) {
+  authChannel.onmessage = (event) => {
+    const msg = event?.data;
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'REFRESH_SUCCESS' && msg.data?.accessToken) {
+      inMemoryAccessToken = msg.data.accessToken;
+      recentBroadcastRefresh = { data: msg.data, receivedAt: Date.now() };
+    } else if (msg.type === 'SESSION_CLEARED') {
+      inMemoryAccessToken = null;
+      recentBroadcastRefresh = null;
+      if (onSessionExpiredCallback) onSessionExpiredCallback();
+    }
+  };
+}
+
+function broadcastAuthMessage(message) {
+  if (!authChannel) return;
+  try {
+    authChannel.postMessage(message);
+  } catch {
+    // Ignore BroadcastChannel postMessage failures if channel closing
+  }
+}
+
+export function setAccessToken(token, { broadcastClear = false } = {}) {
   inMemoryAccessToken = token || null;
+  if (!token) {
+    recentBroadcastRefresh = null;
+    if (broadcastClear) {
+      broadcastAuthMessage({ type: 'SESSION_CLEARED' });
+    }
+  }
 }
 
 export function setOnSessionExpired(cb) {
@@ -47,28 +84,45 @@ async function parseJsonSafe(res) {
   }
 }
 
+async function runSingleTabRefresh(waitStartedAt) {
+  if (recentBroadcastRefresh && recentBroadcastRefresh.receivedAt >= waitStartedAt - 1000) {
+    inMemoryAccessToken = recentBroadcastRefresh.data.accessToken;
+    return recentBroadcastRefresh.data;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/admin/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'X-Requested-With': 'AutozaAdmin',
+      },
+    });
+    const payload = await parseJsonSafe(res);
+    if (!res.ok || !payload?.data?.accessToken) {
+      setAccessToken(null, { broadcastClear: true });
+      return null;
+    }
+    setAccessToken(payload.data.accessToken);
+    recentBroadcastRefresh = { data: payload.data, receivedAt: Date.now() };
+    broadcastAuthMessage({ type: 'REFRESH_SUCCESS', data: payload.data });
+    return payload.data;
+  } catch {
+    setAccessToken(null);
+    return null;
+  }
+}
+
 export async function refreshAccessToken() {
   if (refreshPromise) return refreshPromise;
 
+  const waitStartedAt = Date.now();
   refreshPromise = (async () => {
     try {
-      const res = await fetch(`${API_BASE}/admin/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'X-Requested-With': 'AutozaAdmin',
-        },
-      });
-      const payload = await parseJsonSafe(res);
-      if (!res.ok || !payload?.data?.accessToken) {
-        setAccessToken(null);
-        return null;
+      if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+        return await navigator.locks.request(REFRESH_LOCK_NAME, () => runSingleTabRefresh(waitStartedAt));
       }
-      setAccessToken(payload.data.accessToken);
-      return payload.data;
-    } catch {
-      setAccessToken(null);
-      return null;
+      return await runSingleTabRefresh(waitStartedAt);
     } finally {
       refreshPromise = null;
     }

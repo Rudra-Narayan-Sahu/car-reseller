@@ -47,6 +47,8 @@ function createFakeRedis() {
 
 function createPublicTestHarness() {
   let redisUp = true;
+  let detailDbCalls = 0;
+  let similarDbCalls = 0;
   const fakeRedis = createFakeRedis();
   const cache = new CacheManager({
     redis: fakeRedis,
@@ -286,18 +288,22 @@ function createPublicTestHarness() {
     },
 
     async findPublicCarByIdOrSlug(_db, idOrSlug) {
+      detailDbCalls += 1;
       const isNum = /^\d+$/.test(String(idOrSlug));
       return (
         cars.find(
           (c) =>
             c.publication_status === 'PUBLISHED' &&
             !c.deleted_at &&
-            (isNum ? c.id === Number(idOrSlug) : c.slug === String(idOrSlug))
+            (isNum
+              ? c.id === Number(idOrSlug)
+              : c.slug.toLowerCase() === String(idOrSlug).toLowerCase())
         ) || null
       );
     },
 
     async findSimilarCars(_db, { carId, categoryId, sellingPrice, limit }) {
+      similarDbCalls += 1;
       const target = Number(sellingPrice);
       return cars
         .filter(
@@ -324,6 +330,9 @@ function createPublicTestHarness() {
     app,
     cars,
     cache,
+    getDbCounts() {
+      return { detailDbCalls, similarDbCalls };
+    },
     setRedisUp(flag) {
       redisUp = flag;
     },
@@ -429,5 +438,57 @@ describe('Public Catalog & Cars HTTP Integration (Milestone 4)', () => {
     expect(bypassRes.status).toBe(200);
     expect(bypassRes.headers['x-cache']).toBe('BYPASS');
     expect(bypassRes.body.data.map((c) => c.id)).toEqual([101]);
+  });
+
+  it('invalidates padded-ID & mixed-case slug detail caches after SOLD/archive and serves /similar HIT with 0 DB queries', async () => {
+    const { app, cars, cache, getDbCounts } = createPublicTestHarness();
+
+    // Zero-padded ID & uppercase slug hit canonical cached key cleanly
+    const paddedMiss = await request(app).get('/api/v1/cars/0101');
+    expect(paddedMiss.status).toBe(200);
+    expect(paddedMiss.headers['x-cache']).toBe('MISS');
+    expect(paddedMiss.body.data.availabilityStatus).toBe('AVAILABLE');
+
+    const upperSlugHit = await request(app).get('/api/v1/cars/2022-HYUNDAI-CRETA-SX-101');
+    expect(upperSlugHit.status).toBe(200);
+    expect(upperSlugHit.body.data.availabilityStatus).toBe('AVAILABLE');
+
+    // Canonical integer HIT
+    const canonicalHit = await request(app).get('/api/v1/cars/101');
+    expect(canonicalHit.headers['x-cache']).toBe('HIT');
+
+    // Similar cars caches first lookup and serves repeat HIT with 0 DB queries
+    const beforeSim = getDbCounts();
+    const sim1 = await request(app).get('/api/v1/cars/101/similar');
+    expect(sim1.status).toBe(200);
+    expect(sim1.headers['x-cache']).toBe('MISS');
+    const afterSim1 = getDbCounts();
+    expect(afterSim1.detailDbCalls).toBe(beforeSim.detailDbCalls + 1);
+    expect(afterSim1.similarDbCalls).toBe(beforeSim.similarDbCalls + 1);
+
+    const sim2 = await request(app).get('/api/v1/cars/101/similar');
+    expect(sim2.status).toBe(200);
+    expect(sim2.headers['x-cache']).toBe('HIT');
+    expect(getDbCounts()).toEqual(afterSim1);
+
+    // Mutate car 101 to SOLD and invalidate -> padded-ID & mixed-case slug must NOT serve stale AVAILABLE
+    cars[0].availability_status = 'SOLD';
+    cars[0].sold_at = new Date().toISOString();
+    await cache.invalidateCarMutation({ carId: 101, slug: cars[0].slug });
+
+    const paddedAfterSold = await request(app).get('/api/v1/cars/0101');
+    expect(paddedAfterSold.status).toBe(200);
+    expect(paddedAfterSold.headers['x-cache']).toBe('MISS');
+    expect(paddedAfterSold.body.data.availabilityStatus).toBe('SOLD');
+
+    const upperAfterSold = await request(app).get('/api/v1/cars/2022-HYUNDAI-CRETA-SX-101');
+    expect(upperAfterSold.status).toBe(200);
+    expect(upperAfterSold.body.data.availabilityStatus).toBe('SOLD');
+
+    // Archive car 101 -> padded-ID returns 404
+    cars[0].deleted_at = new Date().toISOString();
+    await cache.invalidateCarMutation({ carId: 101, slug: cars[0].slug });
+    const paddedArchived = await request(app).get('/api/v1/cars/0101');
+    expect(paddedArchived.status).toBe(404);
   });
 });

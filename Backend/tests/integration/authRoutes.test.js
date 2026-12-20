@@ -2,6 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { createAuthenticateAdmin } from '../../src/middlewares/authenticateAdmin.js';
+import { createCsrfOriginGuard } from '../../src/middlewares/csrfOriginGuard.js';
 import { createAdminsRouter } from '../../src/modules/auth/admins.routes.js';
 import { createAuthRouter } from '../../src/modules/auth/auth.routes.js';
 import { createAuthService, hashPassword, signAccessToken } from '../../src/modules/auth/auth.service.js';
@@ -352,4 +353,56 @@ describe('Admin Auth HTTP Integration (Milestone 2)', () => {
       .send({ email: 'ananya@autoza.local', password: 'NewAdminPass2026' });
     expect(deactivatedLogin.status).toBe(401);
   }, 15000);
+
+  it('rejects alg=none / unsupported JWT algorithms with 401 (never 500) and requires Origin in strict CSRF guard', async () => {
+    const { app } = await createTestAuthApp();
+
+    // Craft unsigned alg=none JWT
+    const b64url = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+    const noneJwt = `${b64url({ alg: 'none', typ: 'JWT' })}.${b64url({ sub: '1', role: 'SUPER_ADMIN', type: 'access' })}.`;
+
+    const noneRes = await request(app)
+      .get('/api/v1/admin/auth/me')
+      .set('Authorization', `Bearer ${noneJwt}`);
+    expect(noneRes.status).toBe(401);
+    expect(noneRes.body.error.code).toBe('AUTHENTICATION_ERROR');
+
+    // Craft HS512 JWT (wrong algorithm against HS256 policy -> ERR_JOSE_ALG_NOT_ALLOWED)
+    const hs512Jwt = `${b64url({ alg: 'HS512', typ: 'JWT' })}.${b64url({ sub: '1', role: 'SUPER_ADMIN', type: 'access' })}.invalidsig`;
+    const hs512Res = await request(app)
+      .get('/api/v1/admin/auth/me')
+      .set('Authorization', `Bearer ${hs512Jwt}`);
+    expect(hs512Res.status).toBe(401);
+    expect(hs512Res.body.error.code).toBe('AUTHENTICATION_ERROR');
+
+    // Production csrfOriginGuard rejects missing Origin/Referer even when X-Requested-With is set
+    const strictGuard = createCsrfOriginGuard({
+      requireOrigin: true,
+      allowedOrigins: ['https://superadmin.autoza.in'],
+    });
+    const fakeReq = (headers) => ({
+      get(name) {
+        return headers[name.toLowerCase()];
+      },
+    });
+
+    const missingOriginErr = await new Promise((resolve) =>
+      strictGuard(fakeReq({ 'x-requested-with': 'AutozaAdmin' }), {}, resolve)
+    );
+    expect(missingOriginErr?.statusCode).toBe(403);
+
+    const evilOriginErr = await new Promise((resolve) =>
+      strictGuard(fakeReq({ origin: 'https://evil.example.com', 'x-requested-with': 'AutozaAdmin' }), {}, resolve)
+    );
+    expect(evilOriginErr?.statusCode).toBe(403);
+
+    const validNextArg = await new Promise((resolve) =>
+      strictGuard(
+        fakeReq({ origin: 'https://superadmin.autoza.in', 'x-requested-with': 'AutozaAdmin' }),
+        {},
+        (arg) => resolve(arg ?? 'OK')
+      )
+    );
+    expect(validNextArg).toBe('OK');
+  });
 });

@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { CarCard } from './CarCard.jsx';
+import { CarCardSkeleton } from './Skeletons.jsx';
 
 export function CarCarousel({
   eyebrow,
@@ -11,7 +12,6 @@ export function CarCarousel({
   cars = [],
   loading = false,
   emptyMessage = 'No vehicles available right now.',
-  onWhatsappClick,
   sectionBg = 'bg-white',
 }) {
   const trackRef = useRef(null);
@@ -71,12 +71,9 @@ export function CarCarousel({
         </div>
 
         {loading ? (
-          <div className="flex gap-5 overflow-hidden">
+          <div aria-busy="true" aria-label={`Loading ${title}`} className="flex gap-5 overflow-hidden pb-2">
             {[1, 2, 3, 4].map((n) => (
-              <div
-                key={n}
-                className="w-[295px] sm:w-[310px] shrink-0 h-[390px] rounded-2xl bg-slate-100 border border-slate-200 animate-pulse"
-              />
+              <CarCardSkeleton key={n} compact />
             ))}
           </div>
         ) : cars.length === 0 ? (
@@ -93,7 +90,7 @@ export function CarCarousel({
               className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-2 no-scrollbar"
             >
               {cars.map((car) => (
-                <CarCard key={car.id} car={car} compact onWhatsappClick={onWhatsappClick} />
+                <CarCard key={car.id} car={car} compact />
               ))}
             </div>
             <p className="sm:hidden mt-2 text-[11px] text-slate-500 font-medium">

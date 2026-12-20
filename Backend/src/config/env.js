@@ -65,6 +65,7 @@ function buildRawEnvInput(source = process.env) {
     CLOUDINARY_API_KEY: source.CLOUDINARY_API_KEY || parsedCloudinary?.apiKey || '',
     CLOUDINARY_API_SECRET: source.CLOUDINARY_API_SECRET || source.CLOUDINARY_API || parsedCloudinary?.apiSecret || '',
 
+    ENABLE_API_DOCS: source.ENABLE_API_DOCS ?? 'false',
     WHATSAPP_BUSINESS_PHONE: source.WHATSAPP_BUSINESS_PHONE || '',
   };
 }
@@ -107,6 +108,7 @@ const envSchema = z
     CLOUDINARY_API_KEY: z.string().optional().default(''),
     CLOUDINARY_API_SECRET: z.string().optional().default(''),
 
+    ENABLE_API_DOCS: booleanString,
     WHATSAPP_BUSINESS_PHONE: z
       .string()
       .regex(/^\d{7,15}$|^$/, 'WHATSAPP_BUSINESS_PHONE must contain 7-15 digits without + or spaces')
