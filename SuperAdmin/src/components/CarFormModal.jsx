@@ -158,8 +158,8 @@ export function CarFormModal({ open, car = null, metadata, onClose, onSaved }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-surface border border-outline rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-xl flex flex-col gap-5">
+    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-surface border border-outline rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-8 shadow-xl flex flex-col gap-5">
         <div className="flex items-center justify-between pb-3 border-b border-outline">
           <div>
             <h2 className="font-headline text-xl font-semibold text-on-surface">
@@ -429,18 +429,18 @@ export function CarFormModal({ open, car = null, metadata, onClose, onSaved }) {
             </label>
           </div>
 
-          <div className="sm:col-span-2 flex items-center justify-end gap-3 pt-3 border-t border-outline">
+          <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-3 border-t border-outline">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-full border border-outline-strong text-sm font-semibold text-on-surface cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-outline-strong text-sm font-semibold text-on-surface cursor-pointer text-center"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2.5 rounded-full bg-primary hover:bg-primary-hover disabled:opacity-60 text-on-primary text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-primary hover:bg-primary-hover disabled:opacity-60 text-on-primary text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Upload className="w-4 h-4" />
               <span>

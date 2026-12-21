@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import mahaveerAboutCard from '../assets/brand/mahaveer-about-card.jpg';
 import { Footer } from '../components/Footer.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { SocialLinks } from '../components/SocialLinks.jsx';
 import { getCommonWhatsappHref, SHOWROOM_INFO } from '../config/showroom.js';
 
 export function AboutPage() {
@@ -102,6 +103,13 @@ export function AboutPage() {
                 <span>Chat on WhatsApp</span>
               </a>
             )}
+
+            <div className="pt-1 flex flex-col gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Follow Us on Social Media
+              </span>
+              <SocialLinks variant="about" />
+            </div>
           </div>
         </section>
 

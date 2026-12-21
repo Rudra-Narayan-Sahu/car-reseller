@@ -116,31 +116,33 @@ export function AdminLayout({ title, breadcrumb, searchValue = '', onSearchChang
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 bg-surface border-b border-outline px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-20 bg-surface border-b border-outline px-3.5 sm:px-8 py-3 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden p-2 rounded-xl border border-outline bg-surface-canvas text-on-surface"
+              className="lg:hidden p-2 rounded-xl border border-outline bg-surface-canvas text-on-surface shrink-0 cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div>
-              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-on-surface-variant">
+            <div className="min-w-0 flex-1">
+              <nav aria-label="Breadcrumb" className="hidden min-[380px]:flex items-center gap-1.5 text-xs text-on-surface-variant truncate">
                 <span>Dashboard</span>
                 {breadcrumb && (
                   <>
                     <span aria-hidden="true">/</span>
-                    <span className="text-on-surface font-medium">{breadcrumb}</span>
+                    <span className="text-on-surface font-medium truncate">{breadcrumb}</span>
                   </>
                 )}
               </nav>
-              <h1 className="font-headline text-xl font-semibold text-on-surface">{title}</h1>
+              <h1 className="font-headline text-base sm:text-xl font-semibold text-on-surface truncate">
+                {title}
+              </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {onSearchChange && (
               <div className="hidden md:flex items-center relative">
                 <Search className="w-4 h-4 text-on-surface-variant absolute left-3.5 pointer-events-none" />
@@ -159,7 +161,7 @@ export function AdminLayout({ title, breadcrumb, searchValue = '', onSearchChang
             <Link
               to="/inquiries"
               aria-label="View WhatsApp inquiries"
-              className="relative w-10 h-10 rounded-full bg-surface-canvas border border-outline flex items-center justify-center text-on-surface hover:border-brand-orange transition-colors"
+              className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-surface-canvas border border-outline flex items-center justify-center text-on-surface hover:border-brand-orange transition-colors shrink-0"
             >
               <Bell className="w-4 h-4" />
             </Link>
@@ -168,7 +170,7 @@ export function AdminLayout({ title, breadcrumb, searchValue = '', onSearchChang
               <button
                 type="button"
                 onClick={() => setProfileOpen((prev) => !prev)}
-                className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-surface-canvas border border-outline hover:border-outline-strong transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 sm:gap-2 p-1 sm:pl-1.5 sm:pr-3 sm:py-1.5 rounded-full bg-surface-canvas border border-outline hover:border-outline-strong transition-colors cursor-pointer"
               >
                 <span className="w-8 h-8 rounded-full bg-primary text-on-primary text-xs font-semibold flex items-center justify-center">
                   {getAdminInitials(admin?.fullName)}

@@ -300,7 +300,7 @@ export function CarDetailPage() {
                 </div>
 
                 {/* Complete Specifications Grid */}
-                <section className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col gap-5">
+                <section className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 shadow-xs flex flex-col gap-5">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-display text-lg font-bold text-[#0B2559]">
                       Verified Vehicle Specifications
@@ -380,7 +380,7 @@ export function CarDetailPage() {
 
               {/* Right Column: Sticky Pricing, EMI & WhatsApp Concierge */}
               <aside className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col gap-5">
-                <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm flex flex-col gap-5">
+                <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 shadow-sm flex flex-col gap-5">
                   <div>
                     <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
                       {[car.manufacturingYear, formatKm(car.kilometersDriven), car.fuelType?.name, car.transmission?.name]
@@ -478,9 +478,9 @@ export function CarDetailPage() {
                         </button>
                       ))}
                     </div>
-                    <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="text-slate-500 font-medium">Interest Rate:</span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1">
                         {INTEREST_RATES.map((rate) => (
                           <button
                             key={rate}

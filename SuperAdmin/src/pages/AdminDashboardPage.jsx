@@ -51,24 +51,24 @@ export function AdminDashboardPage() {
           </button>
         </section>
       ) : loading ? (
-        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <section className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
           {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="bg-surface border border-outline rounded-2xl p-6 h-28 animate-pulse" />
+            <div key={n} className="bg-surface border border-outline rounded-2xl p-4 sm:p-6 h-24 sm:h-28 animate-pulse" />
           ))}
         </section>
       ) : (
         <>
-          <section aria-label="Inventory KPIs" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <section aria-label="Inventory KPIs" className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
             {[
               { label: 'Total Cars', value: inv.totalListed },
               { label: 'Available Listings', value: inv.available },
               { label: 'Draft Listings', value: inv.draft },
               { label: 'Sold Cars', value: inv.sold },
             ].map((kpi) => (
-              <article key={kpi.label} className="bg-surface border border-outline rounded-2xl p-6">
+              <article key={kpi.label} className="bg-surface border border-outline rounded-2xl p-4 sm:p-6">
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-medium text-on-surface-variant">{kpi.label}</span>
-                  <span className="font-headline text-3xl font-bold text-on-surface tabular-nums">
+                  <span className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tabular-nums">
                     {kpi.value}
                   </span>
                 </div>
@@ -76,21 +76,21 @@ export function AdminDashboardPage() {
             ))}
           </section>
 
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-surface border border-outline rounded-2xl p-5 flex items-center justify-between">
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+            <div className="bg-surface border border-outline rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-on-surface-variant">Featured on Homepage</p>
                 <p className="text-xl font-bold text-on-surface tabular-nums">{inv.featured} Vehicles</p>
               </div>
               <Link
                 to="/cars"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline shrink-0"
               >
                 Manage <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
 
-            <div className="bg-surface border border-outline rounded-2xl p-5 flex items-center justify-between">
+            <div className="bg-surface border border-outline rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-on-surface-variant">WhatsApp Inquiries (Last 7d / Total)</p>
                 <p className="text-xl font-bold text-on-surface tabular-nums">

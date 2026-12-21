@@ -18,12 +18,12 @@ export function CarDetailDrawer({ car, onClose, onEdit, onToggleSold, onArchive 
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/55">
-      <div className="w-full max-w-xl bg-surface min-h-screen overflow-y-auto p-6 sm:p-8 flex flex-col gap-6 shadow-xl">
-        <div className="flex items-start justify-between pb-4 border-b border-outline gap-4">
-          <div>
-            <span className="font-mono text-xs text-on-surface-variant">{car.slug}</span>
-            <div className="flex items-center gap-2 mt-1">
-              <h2 className="font-headline text-2xl font-semibold text-on-surface">{car.name}</h2>
+      <div className="w-full max-w-xl bg-surface min-h-screen overflow-y-auto p-4 sm:p-8 flex flex-col gap-5 sm:gap-6 shadow-xl">
+        <div className="flex items-start justify-between pb-4 border-b border-outline gap-3">
+          <div className="min-w-0">
+            <span className="font-mono text-xs text-on-surface-variant break-all">{car.slug}</span>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              <h2 className="font-headline text-xl sm:text-2xl font-semibold text-on-surface">{car.name}</h2>
               {car.isFeatured && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-container text-primary text-xs font-semibold">
                   <Star className="w-3 h-3 fill-current" /> Featured
@@ -35,7 +35,7 @@ export function CarDetailDrawer({ car, onClose, onEdit, onToggleSold, onArchive 
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-on-surface hover:bg-outline cursor-pointer"
+            className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-on-surface hover:bg-outline cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -77,7 +77,7 @@ export function CarDetailDrawer({ car, onClose, onEdit, onToggleSold, onArchive 
           )}
         </div>
 
-        <div className="bg-surface-canvas border border-outline rounded-2xl p-4 grid grid-cols-2 gap-4">
+        <div className="bg-surface-canvas border border-outline rounded-2xl p-4 grid grid-cols-1 min-[380px]:grid-cols-2 gap-4">
           <div>
             <span className="text-xs font-medium text-on-surface-variant">Asking Price</span>
             <p className="font-headline text-xl font-semibold text-on-surface tabular-nums mt-0.5">
@@ -129,7 +129,7 @@ export function CarDetailDrawer({ car, onClose, onEdit, onToggleSold, onArchive 
           {car.publishedAt && <span>Published: {formatShortDate(car.publishedAt)}</span>}
         </div>
 
-        <div className="mt-auto pt-4 border-t border-outline grid grid-cols-2 gap-3">
+        <div className="mt-auto pt-4 border-t border-outline grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={() => onEdit(car)}

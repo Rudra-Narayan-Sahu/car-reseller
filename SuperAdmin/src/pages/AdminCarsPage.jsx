@@ -21,6 +21,67 @@ import { CarFormModal } from '../components/CarFormModal.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { formatINR, formatKm, formatShortDate } from '../utils/formatters.js';
 
+/**
+ * Shared dropdown menu for car publication/availability transitions across mobile and desktop views.
+ */
+function CarStatusMenu({ car, isOpen, onToggle, onTransition, align = 'left' }) {
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="inline-flex items-center gap-1 cursor-pointer"
+      >
+        <StatusBadge car={car} />
+        <ChevronDown className="w-3.5 h-3.5 text-on-surface-variant" />
+      </button>
+
+      {isOpen && (
+        <div
+          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} mt-1 w-48 bg-surface border border-outline rounded-xl shadow-lg py-1 z-30`}
+        >
+          {car.publicationStatus !== 'PUBLISHED' && (
+            <button
+              type="button"
+              onClick={() => onTransition(car, { publication_status: 'PUBLISHED' })}
+              className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-surface-container cursor-pointer"
+            >
+              Publish Listing
+            </button>
+          )}
+          {car.publicationStatus === 'PUBLISHED' && (
+            <button
+              type="button"
+              onClick={() => onTransition(car, { publication_status: 'DRAFT' })}
+              className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-surface-container cursor-pointer"
+            >
+              Unpublish to Draft
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              onTransition(car, {
+                availability_status: car.availabilityStatus === 'SOLD' ? 'AVAILABLE' : 'SOLD',
+              })
+            }
+            className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-surface-container cursor-pointer"
+          >
+            {car.availabilityStatus === 'SOLD' ? 'Re-open Available' : 'Mark as Sold'}
+          </button>
+          <button
+            type="button"
+            onClick={() => onTransition(car, { is_featured: !car.isFeatured })}
+            className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-surface-container cursor-pointer"
+          >
+            {car.isFeatured ? 'Remove Featured' : 'Mark Featured'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AdminCarsPage() {
   const [cars, setCars] = useState([]);
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
@@ -215,16 +276,16 @@ export function AdminCarsPage() {
         </div>
       )}
 
-      <section aria-label="Manage Cars Overview" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <section aria-label="Manage Cars Overview" className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {[
           { label: 'Total Cars', value: summary.totalListed },
           { label: 'Active Listings', value: summary.available },
           { label: 'Draft Listings', value: summary.draft },
           { label: 'Sold Cars', value: summary.sold },
         ].map((card) => (
-          <article key={card.label} className="bg-surface border border-outline rounded-2xl p-6 flex flex-col gap-1">
+          <article key={card.label} className="bg-surface border border-outline rounded-2xl p-4 sm:p-6 flex flex-col gap-1">
             <span className="text-xs font-medium text-on-surface-variant">{card.label}</span>
-            <span className="font-headline text-3xl font-bold text-on-surface tabular-nums">{card.value}</span>
+            <span className="font-headline text-2xl sm:text-3xl font-bold text-on-surface tabular-nums">{card.value}</span>
           </article>
         ))}
       </section>
@@ -386,7 +447,94 @@ export function AdminCarsPage() {
         </section>
       ) : (
         <section className="bg-surface border border-outline rounded-2xl overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-outline">
+            {cars.map((car) => (
+              <article key={car.id} className="p-4 flex flex-col gap-3">
+                <div className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(car.id)}
+                    onChange={() => toggleRow(car.id)}
+                    aria-label={`Select ${car.name}`}
+                    className="mt-1 rounded text-primary focus:ring-primary shrink-0"
+                  />
+                  {car.primaryImage?.url ? (
+                    <img
+                      src={car.primaryImage.url}
+                      alt={car.name}
+                      className="w-16 h-12 object-cover rounded-lg bg-surface-container shrink-0"
+                    />
+                  ) : (
+                    <div className="w-16 h-12 rounded-lg bg-surface-container flex items-center justify-center text-[10px] text-on-surface-variant shrink-0">
+                      No img
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <p className="font-semibold text-sm text-on-surface truncate">{car.name}</p>
+                      {car.isFeatured && (
+                        <Star className="w-3.5 h-3.5 text-brand-orange fill-current shrink-0" aria-label="Featured" />
+                      )}
+                    </div>
+                    <p className="text-xs text-on-surface-variant truncate">
+                      {car.brand?.name} · {car.variant || car.model}
+                    </p>
+                    <p className="font-semibold text-sm text-on-surface tabular-nums mt-1">
+                      {formatINR(car.sellingPrice)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant pl-7">
+                  <span className="tabular-nums">
+                    #{car.id} · {car.manufacturingYear} · {formatKm(car.kilometersDriven)}
+                  </span>
+                  <span>
+                    {car.fuelType?.name} · {car.transmission?.name}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pl-7 pt-1">
+                  <CarStatusMenu
+                    car={car}
+                    align="left"
+                    isOpen={openStatusCarId === car.id}
+                    onToggle={() => setOpenStatusCarId((prev) => (prev === car.id ? null : car.id))}
+                    onTransition={handleStatusTransition}
+                  />
+
+                  <div className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openCarDetails(car)}
+                      aria-label={`View ${car.name}`}
+                      className="p-2 rounded-lg border border-outline bg-surface-canvas text-on-surface-variant hover:text-on-surface cursor-pointer"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(car)}
+                      aria-label={`Edit ${car.name}`}
+                      className="p-2 rounded-lg border border-outline bg-surface-canvas text-on-surface-variant hover:text-primary cursor-pointer"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(car)}
+                      aria-label={`Archive ${car.name}`}
+                      className="p-2 rounded-lg border border-outline bg-surface-canvas text-on-surface-variant hover:text-error cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-surface-container border-b border-outline text-xs font-semibold text-on-surface-variant">
@@ -464,56 +612,14 @@ export function AdminCarsPage() {
                     <td className="py-3 px-3 text-xs text-on-surface-variant tabular-nums whitespace-nowrap">
                       {formatShortDate(car.updatedAt)}
                     </td>
-                    <td className="py-3 px-3 relative">
-                      <button
-                        type="button"
-                        onClick={() => setOpenStatusCarId((prev) => (prev === car.id ? null : car.id))}
-                        className="inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <StatusBadge car={car} />
-                        <ChevronDown className="w-3.5 h-3.5 text-on-surface-variant" />
-                      </button>
-
-                      {openStatusCarId === car.id && (
-                        <div className="absolute right-3 mt-1 w-48 bg-surface border border-outline rounded-xl shadow-lg py-1 z-30">
-                          {car.publicationStatus !== 'PUBLISHED' && (
-                            <button
-                              type="button"
-                              onClick={() => handleStatusTransition(car, { publication_status: 'PUBLISHED' })}
-                              className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-surface-container cursor-pointer"
-                            >
-                              Publish Listing
-                            </button>
-                          )}
-                          {car.publicationStatus === 'PUBLISHED' && (
-                            <button
-                              type="button"
-                              onClick={() => handleStatusTransition(car, { publication_status: 'DRAFT' })}
-                              className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-surface-container cursor-pointer"
-                            >
-                              Unpublish to Draft
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleStatusTransition(car, {
-                                availability_status: car.availabilityStatus === 'SOLD' ? 'AVAILABLE' : 'SOLD',
-                              })
-                            }
-                            className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-surface-container cursor-pointer"
-                          >
-                            {car.availabilityStatus === 'SOLD' ? 'Re-open Available' : 'Mark as Sold'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleStatusTransition(car, { is_featured: !car.isFeatured })}
-                            className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-surface-container cursor-pointer"
-                          >
-                            {car.isFeatured ? 'Remove Featured' : 'Mark Featured'}
-                          </button>
-                        </div>
-                      )}
+                    <td className="py-3 px-3">
+                      <CarStatusMenu
+                        car={car}
+                        align="right"
+                        isOpen={openStatusCarId === car.id}
+                        onToggle={() => setOpenStatusCarId((prev) => (prev === car.id ? null : car.id))}
+                        onTransition={handleStatusTransition}
+                      />
                     </td>
                     <td className="py-3 px-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
@@ -549,7 +655,7 @@ export function AdminCarsPage() {
             </table>
           </div>
 
-          <div className="px-6 py-4 border-t border-outline flex flex-wrap items-center justify-between gap-4 text-sm text-on-surface-variant">
+          <div className="px-4 sm:px-6 py-4 border-t border-outline flex flex-wrap items-center justify-between gap-4 text-sm text-on-surface-variant">
             <div className="flex items-center gap-2">
               <span>Rows:</span>
               <select

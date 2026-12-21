@@ -162,7 +162,7 @@ export function CompareTrayModal() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 left-4 z-40 rounded-full bg-[#0B2559] text-white text-xs font-semibold px-4 py-2 shadow-lg border border-white/15"
+          className="fixed bottom-24 sm:bottom-20 left-3 sm:left-4 z-40 rounded-full bg-[#0B2559] text-white text-xs font-semibold px-4 py-2 shadow-lg border border-white/15 max-w-[calc(100vw-24px)]"
         >
           {compareNotice}
         </div>
@@ -170,8 +170,8 @@ export function CompareTrayModal() {
 
       {/* Floating Sticky Compare Dock (spaced clear of bottom-right WhatsApp button) */}
       {compareCount > 0 && !compareOpen && (
-        <div className="fixed bottom-4 left-4 right-20 sm:right-52 max-w-2xl z-40 animate-modal-panel">
-          <div className="rounded-2xl bg-[#0B2559] text-white border border-white/15 shadow-xl px-3.5 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+        <div className="fixed bottom-3 left-3 right-[68px] sm:bottom-4 sm:left-4 sm:right-52 max-w-2xl z-40 animate-modal-panel">
+          <div className="rounded-2xl bg-[#0B2559] text-white border border-white/15 shadow-xl px-3 sm:px-3.5 py-2 sm:py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0 flex-1 overflow-x-auto no-scrollbar">
               <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-[#FACC15] shrink-0 pr-1">
                 <GitCompareArrows className="w-4 h-4" aria-hidden="true" />
@@ -337,7 +337,7 @@ export function CompareTrayModal() {
                   <table className="w-full border-collapse text-left">
                     <thead>
                       <tr className="align-top border-b border-slate-200">
-                        <th className="sticky left-0 bg-white z-10 w-44 p-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                        <th className="sticky left-0 bg-white z-10 w-32 sm:w-44 p-2.5 sm:p-3 text-xs font-bold uppercase tracking-wider text-slate-500">
                           Specification
                         </th>
 

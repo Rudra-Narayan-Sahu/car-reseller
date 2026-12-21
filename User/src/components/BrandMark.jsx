@@ -242,7 +242,7 @@ export function BrandMark({ brand }) {
   }, [safeLogo]);
 
   return (
-    <span className="w-12 h-12 rounded-xl bg-white border border-slate-200/90 group-hover:border-[#0B2559]/30 shadow-xs group-hover:shadow-sm flex items-center justify-center p-1.5 shrink-0 overflow-hidden transition-all">
+    <span className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white border border-slate-200/90 group-hover:border-[#0B2559]/30 shadow-xs group-hover:shadow-sm flex items-center justify-center p-1 sm:p-1.5 shrink-0 overflow-hidden transition-all">
       {safeLogo && !imgFailed ? (
         <img
           src={safeLogo}
@@ -250,7 +250,7 @@ export function BrandMark({ brand }) {
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
-          className="w-9 h-9 object-contain"
+          className="w-8 h-8 sm:w-9 sm:h-9 object-contain"
         />
       ) : (
         <BrandVector slug={brand?.slug} name={brand?.name} />

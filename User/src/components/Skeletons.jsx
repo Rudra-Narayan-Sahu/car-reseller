@@ -95,14 +95,14 @@ export function PopularBrandsSkeleton({ count = 10 }) {
         <SkeletonBox className="h-4 w-32 rounded-md" />
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
         {Array.from({ length: count }).map((_, idx) => (
           <div
             key={idx}
             aria-hidden="true"
-            className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs flex items-center gap-3"
+            className="rounded-2xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-2xs flex items-center gap-2.5 sm:gap-3"
           >
-            <SkeletonBox className="w-10 h-10 rounded-full shrink-0" />
+            <SkeletonBox className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0" />
             <div className="min-w-0 flex-1">
               <SkeletonBox className="h-4 w-24 max-w-full rounded-md" />
               <SkeletonBox className="h-3 w-12 rounded-md mt-1.5" />

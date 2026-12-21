@@ -303,60 +303,100 @@ export function AdminSettingsPage() {
           ) : admins.length === 0 ? (
             <p className="text-sm text-on-surface-variant py-8 text-center">No administrators found.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-outline text-xs font-semibold text-on-surface-variant">
-                    <th className="py-2.5 px-3">Admin</th>
-                    <th className="py-2.5 px-3">Role</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3">Last Login</th>
-                    <th className="py-2.5 px-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline">
-                  {admins.map((row) => {
-                    const isSelf = row.id === admin?.id;
-                    return (
-                      <tr key={row.id} className="hover:bg-surface-canvas">
-                        <td className="py-3 px-3">
-                          <span className="font-semibold text-on-surface">{row.fullName}</span>
-                          <p className="text-xs text-on-surface-variant">{row.email}</p>
-                        </td>
-                        <td className="py-3 px-3 font-mono text-xs text-on-surface-variant">{row.role}</td>
-                        <td className="py-3 px-3">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                              row.isActive
-                                ? 'bg-success-container text-on-success-container'
-                                : 'bg-error-container text-on-error-container'
-                            }`}
-                          >
+            <>
+              <div className="md:hidden divide-y divide-outline">
+                {admins.map((row) => {
+                  const isSelf = row.id === admin?.id;
+                  return (
+                    <article key={row.id} className="py-3.5 flex flex-col gap-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm text-on-surface">{row.fullName}</p>
+                          <p className="text-xs text-on-surface-variant break-all">{row.email}</p>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 ${
+                            row.isActive
+                              ? 'bg-success-container text-on-success-container'
+                              : 'bg-error-container text-on-error-container'
+                          }`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${row.isActive ? 'bg-success' : 'bg-error'}`} />
+                          {row.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant">
+                        <span className="font-mono">{row.role}</span>
+                        <span className="tabular-nums">Last login: {formatShortDate(row.lastLoginAt)}</span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isSelf}
+                        onClick={() => handleToggleActive(row)}
+                        className="self-start px-4 py-1.5 rounded-full border border-outline-strong text-xs font-semibold hover:border-brand-orange disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        {row.isActive ? 'Deactivate' : 'Activate'}
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-outline text-xs font-semibold text-on-surface-variant">
+                      <th className="py-2.5 px-3">Admin</th>
+                      <th className="py-2.5 px-3">Role</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3">Last Login</th>
+                      <th className="py-2.5 px-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline">
+                    {admins.map((row) => {
+                      const isSelf = row.id === admin?.id;
+                      return (
+                        <tr key={row.id} className="hover:bg-surface-canvas">
+                          <td className="py-3 px-3">
+                            <span className="font-semibold text-on-surface">{row.fullName}</span>
+                            <p className="text-xs text-on-surface-variant">{row.email}</p>
+                          </td>
+                          <td className="py-3 px-3 font-mono text-xs text-on-surface-variant">{row.role}</td>
+                          <td className="py-3 px-3">
                             <span
-                              className={`w-1.5 h-1.5 rounded-full ${row.isActive ? 'bg-success' : 'bg-error'}`}
-                            />
-                            {row.isActive ? 'Active' : 'Inactive'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-xs text-on-surface-variant tabular-nums">
-                          {formatShortDate(row.lastLoginAt)}
-                        </td>
-                        <td className="py-3 px-3 text-right">
-                          <button
-                            type="button"
-                            disabled={isSelf}
-                            onClick={() => handleToggleActive(row)}
-                            className="px-3 py-1 rounded-full border border-outline-strong text-xs font-semibold hover:border-brand-orange disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                          >
-                            {row.isActive ? 'Deactivate' : 'Activate'}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                                row.isActive
+                                  ? 'bg-success-container text-on-success-container'
+                                  : 'bg-error-container text-on-error-container'
+                              }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${row.isActive ? 'bg-success' : 'bg-error'}`}
+                              />
+                              {row.isActive ? 'Active' : 'Inactive'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-xs text-on-surface-variant tabular-nums">
+                            {formatShortDate(row.lastLoginAt)}
+                          </td>
+                          <td className="py-3 px-3 text-right">
+                            <button
+                              type="button"
+                              disabled={isSelf}
+                              onClick={() => handleToggleActive(row)}
+                              className="px-3 py-1 rounded-full border border-outline-strong text-xs font-semibold hover:border-brand-orange disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                            >
+                              {row.isActive ? 'Deactivate' : 'Activate'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
       </div>

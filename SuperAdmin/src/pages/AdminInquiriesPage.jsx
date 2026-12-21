@@ -52,7 +52,34 @@ export function AdminInquiriesPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-outline">
+              {items.map((row) => (
+                <article key={row.id} className="p-4 flex flex-col gap-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm text-on-surface">{row.carName || `#${row.carId}`}</p>
+                      <p className="text-xs text-on-surface-variant mt-0.5">
+                        {row.customerName || 'Anonymous'} ·{' '}
+                        <span className="font-mono">{row.customerPhoneMasked || '—'}</span>
+                      </p>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container text-[11px] font-semibold shrink-0">
+                      {row.channel}
+                    </span>
+                  </div>
+                  {row.messagePreview && (
+                    <p className="text-xs text-on-surface-variant bg-surface-canvas border border-outline rounded-xl p-2.5 leading-relaxed">
+                      {row.messagePreview}
+                    </p>
+                  )}
+                  <p className="text-[11px] text-secondary-text tabular-nums">
+                    {formatShortDate(row.createdAt)}
+                  </p>
+                </article>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="bg-surface-container border-b border-outline text-xs font-semibold text-on-surface-variant">
@@ -86,7 +113,7 @@ export function AdminInquiriesPage() {
                 </tbody>
               </table>
             </div>
-            <div className="px-6 py-4 border-t border-outline flex items-center justify-between text-xs text-on-surface-variant">
+            <div className="px-4 sm:px-6 py-4 border-t border-outline flex flex-wrap items-center justify-between gap-3 text-xs text-on-surface-variant">
               <span>Total inquiries: {meta.total}</span>
               <div className="flex items-center gap-2">
                 <button

@@ -120,10 +120,10 @@ export function HomePage() {
                 photos and connect directly via WhatsApp.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-col min-[420px]:flex-row flex-wrap items-stretch min-[420px]:items-center gap-3 pt-1">
                 <Link
                   to="/cars"
-                  className="min-h-[46px] px-7 py-2.5 rounded-full bg-[#E63918] hover:bg-[#C82E11] active:scale-[0.99] text-white text-sm font-semibold inline-flex items-center gap-2 shadow-sm transition-all"
+                  className="min-h-[46px] px-6 sm:px-7 py-2.5 rounded-full bg-[#E63918] hover:bg-[#C82E11] active:scale-[0.99] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm transition-all"
                 >
                   <span>
                     {loading ? (
@@ -138,7 +138,7 @@ export function HomePage() {
                 </Link>
                 <a
                   href="#quick-search"
-                  className="min-h-[46px] px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+                  className="min-h-[46px] px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <Search className="w-4 h-4" aria-hidden="true" />
                   <span>Quick Search</span>
@@ -171,7 +171,7 @@ export function HomePage() {
               {loading ? (
                 <HeroCarSkeleton />
               ) : heroCar ? (
-                <div className="rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-5 shadow-2xl flex flex-col gap-4">
+                <div className="rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-4 sm:p-5 shadow-2xl flex flex-col gap-4">
                   <div className="flex items-center justify-between gap-2">
                     <button
                       type="button"
@@ -229,7 +229,7 @@ export function HomePage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5">
                     <Link
                       to={`/cars/${encodeURIComponent(heroCar.slug || heroCar.id)}`}
                       className="min-h-[40px] py-2 px-4 rounded-full bg-white text-[#0B2559] hover:bg-slate-100 active:scale-[0.99] text-xs font-semibold inline-flex items-center justify-center transition-all"
@@ -419,7 +419,7 @@ export function HomePage() {
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
                   {popularBrands.map((brand) => {
                     const count = Number(brand.availableCount || 0);
 
@@ -427,7 +427,7 @@ export function HomePage() {
                       <Link
                         key={brand.id}
                         to={`/cars?brand=${encodeURIComponent(brand.slug)}`}
-                        className="group rounded-2xl border border-slate-200/90 hover:border-[#0B2559] bg-white p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center gap-3"
+                        className="group rounded-2xl border border-slate-200/90 hover:border-[#0B2559] bg-white p-3 sm:p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center gap-2.5 sm:gap-3"
                       >
                         <BrandMark brand={brand} />
                         <div className="min-w-0">

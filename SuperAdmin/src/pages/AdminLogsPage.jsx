@@ -255,7 +255,68 @@ export function AdminLogsPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-outline">
+              {items.map((row) => {
+                const levelMeta = getLevelMeta(row.level);
+                const isExpanded = expandedId === row.id;
+                return (
+                  <article key={row.id} className="p-4 flex flex-col gap-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${levelMeta.classes}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${levelMeta.dot}`} aria-hidden="true" />
+                          <span>{levelMeta.label}</span>
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant font-mono text-[11px] font-semibold">
+                          {row.source}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-on-surface-variant tabular-nums">
+                        {formatLogTimestamp(row.createdAt)}
+                      </span>
+                    </div>
+
+                    <div>
+                      <p className="font-mono text-[11px] font-semibold text-primary break-all">{row.action}</p>
+                      <p className="text-xs text-on-surface mt-0.5 leading-relaxed">{row.message}</p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-on-surface-variant">
+                      <span className="truncate">
+                        {row.adminEmail ? `${row.adminName || 'Admin'} (${row.adminEmail})` : 'System / HTTP'}
+                      </span>
+                      <span className="font-mono">{row.ipAddress || row.requestId || '—'}</span>
+                    </div>
+
+                    {row.details && (
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedId(isExpanded ? null : row.id)}
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-outline-strong text-xs font-medium text-on-surface hover:bg-surface-container cursor-pointer"
+                        >
+                          <span>{isExpanded ? 'Hide Payload' : 'Inspect Payload'}</span>
+                          {isExpanded ? (
+                            <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
+                        </button>
+                        {isExpanded && (
+                          <pre className="mt-2 font-mono text-xs bg-surface-canvas border border-outline rounded-xl p-3 overflow-x-auto text-on-surface">
+                            {JSON.stringify(row.details, null, 2)}
+                          </pre>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="bg-surface-container border-b border-outline text-xs font-semibold text-on-surface-variant">
@@ -345,7 +406,7 @@ export function AdminLogsPage() {
               </table>
             </div>
 
-            <div className="px-6 py-4 border-t border-outline flex flex-wrap items-center justify-between gap-3 text-xs text-on-surface-variant">
+            <div className="px-4 sm:px-6 py-4 border-t border-outline flex flex-wrap items-center justify-between gap-3 text-xs text-on-surface-variant">
               <span>
                 Total matching logs: <strong className="text-on-surface tabular-nums">{meta.total}</strong>
               </span>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { SHOWROOM_INFO } from '../config/showroom.js';
 import { BrandLogo } from './BrandLogo.jsx';
+import { SocialLinks } from './SocialLinks.jsx';
 
 export function Footer() {
   const year = new Date().getFullYear();
@@ -24,6 +25,7 @@ export function Footer() {
             Bhubaneswar&apos;s trusted hub for certified pre-owned car sale &amp; purchase, transparent
             specs, re-finance assistance, and Car Spa detailing.
           </p>
+          <SocialLinks variant="footer" className="pt-1" />
         </div>
 
         <div>

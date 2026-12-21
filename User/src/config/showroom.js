@@ -16,6 +16,10 @@ export const SHOWROOM_INFO = Object.freeze({
   mapUrl: 'https://maps.app.goo.gl/vHZ2voarevsmXBYz5',
   mapEmbedUrl:
     'https://www.google.com/maps/embed?origin=mfe&pb=!1m3!2m1!1s20.3349742,85.8832342!6i17',
+  socialLinks: Object.freeze({
+    instagram: 'https://www.instagram.com/motor.mahaveer/',
+    facebook: 'https://www.facebook.com/share/1CDoM2gW8L/',
+  }),
   defaultWhatsappMessage:
     'Namaste M/S Mahaveer Motors! I am interested in checking available certified pre-owned cars at your Bhubaneswar showroom.',
 });
