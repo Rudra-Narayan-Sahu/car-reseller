@@ -169,9 +169,9 @@ export function CarDetailSkeleton() {
         </div>
       </div>
 
-      {/* Right Column: Pricing, EMI & WhatsApp CTA Skeleton */}
+      {/* Right Column: Pricing & WhatsApp CTA Skeleton */}
       <div className="lg:col-span-5">
-        <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col gap-5">
+        <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 shadow-xs flex flex-col gap-5">
           <div>
             <SkeletonBox className="h-3.5 w-44 rounded-md" />
             <SkeletonBox className="h-7 w-full rounded-md mt-2" />
@@ -186,27 +186,6 @@ export function CarDetailSkeleton() {
               <SkeletonBox className="h-6 w-24 rounded-full" />
             </div>
             <SkeletonBox className="h-8 w-36 rounded-full mt-1" />
-          </div>
-
-          <div className="rounded-2xl border border-slate-200/90 p-4 flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <SkeletonBox className="h-4 w-36 rounded-md" />
-              <SkeletonBox className="h-6 w-24 rounded-md" />
-            </div>
-            <SkeletonBox className="h-3 w-full rounded-full" />
-            <div className="grid grid-cols-4 gap-1.5">
-              {[1, 2, 3, 4].map((t) => (
-                <SkeletonBox key={t} className="h-7 rounded-full" />
-              ))}
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <SkeletonBox className="h-3.5 w-20 rounded-md" />
-              <div className="flex gap-1">
-                {[1, 2, 3].map((r) => (
-                  <SkeletonBox key={r} className="h-6 w-12 rounded-full" />
-                ))}
-              </div>
-            </div>
           </div>
 
           <div className="pt-2 border-t border-slate-100 flex flex-col gap-3">

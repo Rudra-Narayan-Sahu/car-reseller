@@ -23,11 +23,8 @@ import { CarDetailSkeleton } from '../components/Skeletons.jsx';
 import { getCarWhatsappHref } from '../config/showroom.js';
 import { useCompare } from '../context/CompareContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
-import { calculateEstimatedEmi, formatINR, formatKm, formatShortDate } from '../utils/formatters.js';
+import { formatINR, formatKm, formatShortDate } from '../utils/formatters.js';
 import { getSafeWhatsappUrl } from '../utils/security.js';
-
-const TENURES = [24, 36, 48, 60];
-const INTEREST_RATES = [8.99, 9.75, 11.25];
 
 export function CarDetailPage() {
   const { carIdOrSlug } = useParams();
@@ -41,11 +38,6 @@ export function CarDetailPage() {
   const [error, setError] = useState('');
   const [selectedImageUrl, setSelectedImageUrl] = useState('');
   const [lightboxOpen, setLightboxOpen] = useState(false);
-
-  // EMI Estimator state
-  const [downPaymentPct, setDownPaymentPct] = useState(20);
-  const [tenureMonths, setTenureMonths] = useState(48);
-  const [annualRate, setAnnualRate] = useState(9.75);
 
   // Embedded optional note toggle & inquiry state
   const [showCustomForm, setShowCustomForm] = useState(false);
@@ -109,11 +101,6 @@ export function CarDetailPage() {
     if (car.primaryImage?.url) return [{ id: 'primary', url: car.primaryImage.url, isPrimary: true }];
     return [];
   }, [car]);
-
-  const monthlyEmi = useMemo(
-    () => (car ? calculateEstimatedEmi(car.sellingPrice, { downPaymentPct, tenureMonths, annualRate }) : 0),
-    [car, downPaymentPct, tenureMonths, annualRate]
-  );
 
   const selectedIndex = useMemo(() => {
     if (gallery.length === 0) return 0;
@@ -429,77 +416,6 @@ export function CarDetailPage() {
                         </button>
                       )}
                     </div>
-                  </div>
-
-                  {/* Illustrative EMI Calculator */}
-                  <div className="rounded-2xl border border-slate-200 p-4 flex flex-col gap-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#0B2559]">
-                        EMI Estimator ({annualRate}% p.a.*)
-                      </span>
-                      <span className="font-display text-lg font-bold text-[#0B2559] tabular-nums">
-                        {formatINR(monthlyEmi)}/mo
-                      </span>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between text-xs text-slate-600 mb-1">
-                        <span>Down Payment ({downPaymentPct}%)</span>
-                        <span className="font-bold text-slate-900 tabular-nums">
-                          {formatINR((Number(car.sellingPrice) * downPaymentPct) / 100)}
-                        </span>
-                      </div>
-                      <input
-                        id="emi-down-payment"
-                        name="down_payment_pct"
-                        type="range"
-                        min={10}
-                        max={60}
-                        step={5}
-                        value={downPaymentPct}
-                        onChange={(e) => setDownPaymentPct(Number(e.target.value))}
-                        className="w-full accent-[#0B2559] cursor-pointer"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {TENURES.map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => setTenureMonths(m)}
-                          className={`py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                            tenureMonths === m
-                              ? 'bg-[#0B2559] text-white'
-                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                          }`}
-                        >
-                          {m}m
-                        </button>
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="text-slate-500 font-medium">Interest Rate:</span>
-                      <div className="flex flex-wrap items-center gap-1">
-                        {INTEREST_RATES.map((rate) => (
-                          <button
-                            key={rate}
-                            type="button"
-                            onClick={() => setAnnualRate(rate)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold tabular-nums transition-colors cursor-pointer ${
-                              annualRate === rate
-                                ? 'bg-[#0B2559] text-white'
-                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                            }`}
-                          >
-                            {rate}%
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-slate-400">
-                      *Illustrative loan estimate only; final terms depend on lender approval.
-                    </p>
                   </div>
 
                   {/* Direct WhatsApp Concierge */}
