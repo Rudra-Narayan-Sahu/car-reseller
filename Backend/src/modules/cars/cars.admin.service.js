@@ -1,3 +1,4 @@
+import { bloomRegistry as defaultBloomRegistry } from '../../cache/bloomRegistry.js';
 import { cacheManager as defaultCacheManager } from '../../cache/cacheManager.js';
 import { db as defaultDb } from '../../config/database.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../errors/AppError.js';
@@ -54,6 +55,7 @@ export function createAdminCarsService({
   mediaRepo = defaultMediaRepository,
   auditSvc = defaultAuditService,
   cache = defaultCacheManager,
+  bloom = defaultBloomRegistry,
   lookupVerifier = resolveLookups,
 } = {}) {
   return {
@@ -225,6 +227,13 @@ export function createAdminCarsService({
       });
 
       await cache.invalidateCarMutation({ carId: updated.id, slug: updated.slug });
+      if (bloom.filters?.publishedCars?.ready) {
+        if (updated.publication_status === 'PUBLISHED') {
+          bloom.registerCar({ id: updated.id, slug: updated.slug });
+        } else {
+          await bloom.rebuildPublishedCars(db);
+        }
+      }
       return toAdminCarDTO(updated);
     },
 
@@ -254,6 +263,9 @@ export function createAdminCarsService({
       });
 
       await cache.invalidateCarMutation({ carId: archived.id, slug: archived.slug });
+      if (bloom.filters?.publishedCars?.ready) {
+        await bloom.rebuildPublishedCars(db);
+      }
       return { id: archived.id, archived: true };
     },
 
@@ -295,6 +307,11 @@ export function createAdminCarsService({
           }
 
           const finalPrice = Math.round((basePrice - discountAmount) * 100) / 100;
+          if (!Number.isFinite(finalPrice) || finalPrice < 1) {
+            throw new ValidationError(
+              'Discount must leave a final selling price of at least ₹1'
+            );
+          }
           const discountPercent =
             discountType === 'PERCENT'
               ? Math.round(rawValue * 100) / 100

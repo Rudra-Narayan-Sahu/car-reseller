@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import argon2 from 'argon2';
 import { SignJWT } from 'jose';
+import { bloomRegistry as defaultBloomRegistry } from '../../cache/bloomRegistry.js';
 import { db as defaultDb } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { AppError, AuthenticationError, ConflictError, NotFoundError, ValidationError } from '../../errors/AppError.js';
@@ -64,10 +65,13 @@ export function createAuthService({
   db = defaultDb,
   authRepo = defaultAuthRepository,
   auditSvc = defaultAuditService,
+  bloom = defaultBloomRegistry,
 } = {}) {
   return {
     async login({ email, password, ipAddress, userAgent, requestId }) {
-      const admin = await authRepo.findAdminByEmail(db, email);
+      const admin = bloom.mightContainAdminEmail(email)
+        ? await authRepo.findAdminByEmail(db, email)
+        : null;
 
       if (!admin || !admin.is_active) {
         await verifyPassword(DUMMY_PASSWORD_HASH, password);
@@ -361,6 +365,7 @@ export function createAuthService({
         return admin;
       });
 
+      bloom.registerAdminEmail(created.email);
       return toAdminDTO(created);
     },
 
@@ -393,6 +398,13 @@ export function createAuthService({
         return saved;
       });
 
+      if (bloom.filters?.adminEmails?.ready) {
+        if (updated.is_active) {
+          bloom.registerAdminEmail(updated.email);
+        } else {
+          await bloom.rebuildAdmins(db);
+        }
+      }
       return toAdminDTO(updated);
     },
   };

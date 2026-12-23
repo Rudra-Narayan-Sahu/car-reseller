@@ -229,6 +229,13 @@ export const carsRepository = {
     return attachPrimaryImages(executor, rows);
   },
 
+  async findPublishedCarIdentifiers(executor = db) {
+    return executor('cars')
+      .select('id', 'slug')
+      .where('publication_status', 'PUBLISHED')
+      .whereNull('deleted_at');
+  },
+
   async findByIdForUpdate(trx, carId) {
     return trx('cars').where({ id: carId }).forUpdate().first();
   },

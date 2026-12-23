@@ -12,7 +12,10 @@ export function sanitizeLogValue(value, depth = 0) {
   if (depth > 4) return '[Truncated]';
 
   if (typeof value === 'string') {
-    return value.length > 500 ? `${value.slice(0, 497)}...` : value;
+    const redacted = value
+      .replace(/([a-z][a-z0-9+.-]*:\/\/[^:\s/]+:)[^@\s/]+@/gi, '$1[REDACTED]@')
+      .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1[REDACTED]');
+    return redacted.length > 500 ? `${redacted.slice(0, 497)}...` : redacted;
   }
   if (typeof value === 'number' || typeof value === 'boolean') {
     return value;

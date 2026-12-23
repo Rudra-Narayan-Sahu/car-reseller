@@ -1,3 +1,4 @@
+import { bloomRegistry as defaultBloomRegistry } from '../../cache/bloomRegistry.js';
 import { cacheManager as defaultCacheManager } from '../../cache/cacheManager.js';
 import { db as defaultDb } from '../../config/database.js';
 import { ConflictError, NotFoundError } from '../../errors/AppError.js';
@@ -14,6 +15,7 @@ export function createShowroomQueriesService({
   queriesRepo = defaultShowroomQueriesRepository,
   auditSvc = defaultAuditService,
   cache = defaultCacheManager,
+  bloom = defaultBloomRegistry,
 } = {}) {
   return {
     async submitQuery({
@@ -26,6 +28,9 @@ export function createShowroomQueriesService({
       let resolvedCarId = null;
 
       if (carId !== undefined && carId !== null) {
+        if (!bloom.mightContainCar(carId)) {
+          throw new NotFoundError('Selected vehicle was not found');
+        }
         const car = await carsRepo.findPublicCarByIdOrSlug(db, carId);
         if (!car) {
           throw new NotFoundError('Selected vehicle was not found');

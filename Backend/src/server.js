@@ -1,5 +1,6 @@
+import { bloomRegistry } from './cache/bloomRegistry.js';
 import { configureCloudinary } from './config/cloudinary.js';
-import { closeDatabaseConnection, verifyDatabaseConnection } from './config/database.js';
+import { closeDatabaseConnection, db, verifyDatabaseConnection } from './config/database.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { closeRedisConnection, connectRedisIfConfigured } from './config/redis.js';
@@ -18,6 +19,9 @@ async function bootstrap() {
   } catch (err) {
     logger.error({ err: err.message }, 'TiDB initial connection check failed; starting server anyway for diagnostics');
   }
+
+  await bloomRegistry.syncAll(db);
+  logger.info({ bloom: bloomRegistry.getMetrics() }, 'In-memory Bloom filters boot sync complete');
 
   await connectRedisIfConfigured();
 

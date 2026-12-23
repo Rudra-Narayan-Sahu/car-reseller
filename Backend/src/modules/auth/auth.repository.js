@@ -20,6 +20,10 @@ export const authRepository = {
       .orderBy('id', 'asc');
   },
 
+  async findActiveAdminEmails(executor = db) {
+    return executor('admins').select('email').where({ is_active: true });
+  },
+
   async createAdmin(trx, { email, fullName, passwordHash, role = 'SUPER_ADMIN' }) {
     const [insertedId] = await trx('admins').insert({
       email,

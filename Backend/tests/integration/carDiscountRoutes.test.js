@@ -171,12 +171,18 @@ describe('Admin Car Discounts API & Public Visibility', () => {
     expect(pubBefore.status).toBe(200);
     expect(pubBefore.body.data).toHaveLength(0);
 
-    // Invalid discount >= car price rejected
+    // Invalid discount >= car price or leaving price below ₹1 rejected
     const tooHigh = await request(app)
       .patch('/api/v1/admin/cars/101/discount')
       .set('Authorization', `Bearer ${token}`)
       .send({ discount_type: 'AMOUNT', discount_value: 1000000 });
     expect(tooHigh.status).toBe(400);
+
+    const subOneRupee = await request(app)
+      .patch('/api/v1/admin/cars/101/discount')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ discount_type: 'AMOUNT', discount_value: 999999.5 });
+    expect(subOneRupee.status).toBe(400);
 
     // Apply flat ₹50,000 discount on ₹10,00,000 car
     const flatRes = await request(app)

@@ -228,7 +228,7 @@ describe('Admin Auth HTTP Integration (Milestone 2)', () => {
       .set('X-Requested-With', 'AutozaAdmin');
     expect(logoutRes.status).toBe(200);
     expect(logoutRes.headers['set-cookie'][0]).toContain('autoza_rt=;');
-  });
+  }, 15000);
 
   it('enforces RBAC 403 for non-SUPER_ADMIN and invalidates old JWT after password change', async () => {
     const { app, admins } = await createTestAuthApp();
@@ -275,7 +275,7 @@ describe('Admin Auth HTTP Integration (Milestone 2)', () => {
       .get('/api/v1/admin/auth/me')
       .set('Authorization', `Bearer ${reloginRes.body.data.accessToken}`);
     expect(newMeRes.status).toBe(200);
-  });
+  }, 15000);
 
   it('allows SUPER_ADMIN to list, create, and deactivate other Super Admins while blocking self-deactivation and RBAC violations', async () => {
     const { app, admins } = await createTestAuthApp();

@@ -1,3 +1,4 @@
+import { bloomRegistry as defaultBloomRegistry } from '../../cache/bloomRegistry.js';
 import { CACHE_NAMESPACES, CACHE_TTLS, cacheKeys } from '../../cache/cacheKeys.js';
 import { CacheManager, cacheManager as defaultCacheManager } from '../../cache/cacheManager.js';
 import { db as defaultDb } from '../../config/database.js';
@@ -31,6 +32,7 @@ export function createPublicCarsService({
   db = defaultDb,
   carsRepo = defaultCarsRepository,
   cache = defaultCacheManager,
+  bloom = defaultBloomRegistry,
 } = {}) {
   return {
     async listPublicCars(query) {
@@ -38,7 +40,21 @@ export function createPublicCarsService({
       const sort = query.sort || 'newest';
       const filters = mapQueryToFilters(query);
 
+      if (
+        !bloom.mightContainBrand({ brandSlug: filters.brandSlug, brandId: filters.brandId }) ||
+        !bloom.mightContainCategory({ categorySlug: filters.categorySlug, categoryId: filters.categoryId })
+      ) {
+        return {
+          value: {
+            items: [],
+            meta: buildPaginationMeta({ page: pagination.page, limit: pagination.limit, total: 0 }),
+          },
+          cacheStatus: 'BLOOM_FILTER',
+        };
+      }
+
       const carsNs = await cache.getNamespaceVersion(CACHE_NAMESPACES.CARS);
+      bloom.ensureCarsNamespaceFresh(carsNs);
       const cacheKey = carsNs
         ? cacheKeys.carList(carsNs, CacheManager.hashParams({ ...query, page: pagination.page, limit: pagination.limit, sort }))
         : null;
@@ -58,6 +74,7 @@ export function createPublicCarsService({
 
     async getFeaturedCars(limit = 8) {
       const carsNs = await cache.getNamespaceVersion(CACHE_NAMESPACES.CARS);
+      bloom.ensureCarsNamespaceFresh(carsNs);
       const cacheKey = carsNs ? cacheKeys.featuredCars(carsNs, limit) : null;
 
       return cache.getOrSet(cacheKey, CACHE_TTLS.CAR_FEATURED, async () => {
@@ -67,7 +84,12 @@ export function createPublicCarsService({
     },
 
     async getCarDetail(carIdOrSlug) {
+      if (!bloom.mightContainCar(carIdOrSlug)) {
+        throw new NotFoundError('Car not found');
+      }
+
       const carsNs = await cache.getNamespaceVersion(CACHE_NAMESPACES.CARS);
+      bloom.ensureCarsNamespaceFresh(carsNs);
       const cacheKey = carsNs ? cacheKeys.carDetail(carIdOrSlug, carsNs) : null;
 
       const result = await cache.getOrSet(cacheKey, CACHE_TTLS.CAR_DETAIL, async () => {
@@ -84,7 +106,12 @@ export function createPublicCarsService({
 
     async getSimilarCars({ carId, limit = 4 }) {
       const canonicalId = Number(carId);
+      if (!bloom.mightContainCar(canonicalId)) {
+        throw new NotFoundError('Car not found');
+      }
+
       const carsNs = await cache.getNamespaceVersion(CACHE_NAMESPACES.CARS);
+      bloom.ensureCarsNamespaceFresh(carsNs);
       const cacheKey = carsNs ? cacheKeys.similarCars(canonicalId, carsNs, limit) : null;
 
       const result = await cache.getOrSet(cacheKey, CACHE_TTLS.CAR_SIMILAR, async () => {

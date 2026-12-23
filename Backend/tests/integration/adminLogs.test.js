@@ -172,6 +172,7 @@ describe('Admin Logs HTTP Integration (Security, Audit & Warning Streams)', () =
       metadata: {
         statusCode: 429,
         authorization: 'Bearer secret_token_should_redact',
+        reason: 'Connect rediss://default:TopSecretRedisPass@host.example:6379 failed with Bearer abc987leak',
         stack: 'Error: leak',
       },
       requestId: 'req_ratelimit_5',
@@ -202,6 +203,8 @@ describe('Admin Logs HTTP Integration (Security, Audit & Warning Streams)', () =
     const serialized = JSON.stringify(warnRes.body.data);
     expect(serialized).not.toContain('ShouldBeRedacted');
     expect(serialized).not.toContain('secret_token_should_redact');
+    expect(serialized).not.toContain('TopSecretRedisPass');
+    expect(serialized).not.toContain('abc987leak');
     expect(serialized).not.toContain('Error: leak');
     expect(serialized).toContain('[REDACTED]');
 

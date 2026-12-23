@@ -1,3 +1,4 @@
+import { bloomRegistry as defaultBloomRegistry } from '../../cache/bloomRegistry.js';
 import { cacheManager as defaultCacheManager } from '../../cache/cacheManager.js';
 import { db as defaultDb } from '../../config/database.js';
 import { ConflictError, NotFoundError } from '../../errors/AppError.js';
@@ -13,9 +14,14 @@ export function createInquiriesService({
   inquiriesRepo = defaultInquiriesRepository,
   whatsapp = defaultWhatsappAdapter,
   cache = defaultCacheManager,
+  bloom = defaultBloomRegistry,
 } = {}) {
   return {
     async createWhatsappInquiry({ carId, customerName = null, customerPhone = null, note = null }) {
+      if (!bloom.mightContainCar(carId)) {
+        throw new NotFoundError('Car not found');
+      }
+
       const car = await carsRepo.findPublicCarByIdOrSlug(db, carId);
       if (!car) {
         throw new NotFoundError('Car not found');
