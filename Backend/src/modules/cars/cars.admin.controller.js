@@ -58,6 +58,29 @@ export function createAdminCarsController(service = defaultAdminCarsService) {
 
       return sendSuccess(res, { data: result });
     },
+
+    async updateDiscount(req, res) {
+      const car = await service.applyCarDiscount({
+        carId: req.validated.params.carId,
+        payload: req.validated.body,
+        adminId: req.admin.id,
+        ipAddress: req.ip,
+        requestId: req.requestId,
+      });
+
+      return sendSuccess(res, { data: car });
+    },
+
+    async removeDiscount(req, res) {
+      const car = await service.clearCarDiscount({
+        carId: req.validated.params.carId,
+        adminId: req.admin.id,
+        ipAddress: req.ip,
+        requestId: req.requestId,
+      });
+
+      return sendSuccess(res, { data: car });
+    },
   };
 }
 

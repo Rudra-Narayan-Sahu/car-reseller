@@ -5,6 +5,7 @@ import {
   Download,
   Edit3,
   Eye,
+  Percent,
   Plus,
   Search,
   SearchX,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { adminApi } from '../api/adminApi.js';
 import { AdminLayout } from '../components/AdminLayout.jsx';
 import { CarDetailDrawer } from '../components/CarDetailDrawer.jsx';
@@ -603,7 +605,13 @@ export function AdminCarsPage() {
                       <p className="text-xs text-on-surface-variant">{formatKm(car.kilometersDriven)}</p>
                     </td>
                     <td className="py-3 px-3 font-semibold tabular-nums whitespace-nowrap">
-                      {formatINR(car.sellingPrice)}
+                      <div>{formatINR(car.sellingPrice)}</div>
+                      {Number(car.discountAmount || 0) > 0 && car.originalPrice && (
+                        <div className="text-[11px] font-medium text-on-surface-variant flex items-center gap-1.5 mt-0.5">
+                          <span className="line-through">{formatINR(car.originalPrice)}</span>
+                          <span className="text-primary font-bold">{car.discountPercent}% OFF</span>
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-3">
                       <p>{car.fuelType?.name}</p>
@@ -631,6 +639,14 @@ export function AdminCarsPage() {
                         >
                           <Eye className="w-4 h-4" />
                         </button>
+                        <Link
+                          to={`/discounts?carId=${car.id}`}
+                          aria-label={`Manage discount for ${car.name}`}
+                          title="Add / Edit Discount"
+                          className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary cursor-pointer"
+                        >
+                          <Percent className="w-4 h-4" />
+                        </Link>
                         <button
                           type="button"
                           onClick={() => openEditModal(car)}

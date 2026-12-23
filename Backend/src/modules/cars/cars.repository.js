@@ -33,10 +33,14 @@ const PUBLIC_LIST_COLUMNS = [
   'c.manufacturing_year',
   'c.kilometers_driven',
   'c.selling_price',
+  'c.original_price',
+  'c.discount_amount',
+  'c.discount_percent',
   'c.is_negotiable',
   'c.availability_status',
   'c.is_featured',
   'c.published_at',
+  'c.updated_at',
   'b.id as brand_id',
   'b.name as brand_name',
   'b.slug as brand_slug',
@@ -89,6 +93,7 @@ export function applyPublicFilters(qb, filters = {}) {
   applyPublicAvailableGate(qb);
 
   if (filters.featured === true) qb.andWhere('c.is_featured', true);
+  if (filters.discounted === true) qb.andWhere('c.discount_amount', '>', 0);
   if (filters.minPrice !== undefined) qb.andWhere('c.selling_price', '>=', filters.minPrice);
   if (filters.maxPrice !== undefined) qb.andWhere('c.selling_price', '<=', filters.maxPrice);
 
@@ -281,6 +286,9 @@ export const carsRepository = {
         'c.manufacturing_year',
         'c.kilometers_driven',
         'c.selling_price',
+        'c.original_price',
+        'c.discount_amount',
+        'c.discount_percent',
         'c.publication_status',
         'c.availability_status',
         'c.is_featured',

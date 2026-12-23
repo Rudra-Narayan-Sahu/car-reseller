@@ -2,7 +2,6 @@ import { AlertCircle, ArrowRight, Check, Eye, EyeOff, Lock, Mail, ShieldCheck, X
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo.jsx';
-import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export function AdminLoginPage() {
@@ -45,22 +44,20 @@ export function AdminLoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-surface-canvas flex flex-col items-center justify-center px-4 py-12">
-      <div className="absolute top-5 right-5 sm:top-6 sm:right-8">
-        <ThemeToggleSwitch />
-      </div>
-
+    <div className="relative min-h-screen bg-gradient-to-br from-[#06183D] via-[#0B2559] to-[#12367E] flex flex-col items-center justify-center px-4 py-12 text-white">
       <div className="flex items-center justify-center gap-3 mb-7">
         <BrandLogo size="lg" />
         <div className="flex flex-col">
-          <h1 className="font-headline text-2xl font-bold tracking-tight text-on-surface leading-tight">
-            Mahaveer Motors
+          <h1 className="font-headline text-2xl font-extrabold tracking-tight text-white leading-tight">
+            M/S MAHAVEER MOTORS
           </h1>
-          <span className="text-xs font-medium text-on-surface-variant">SuperAdmin Portal</span>
+          <span className="text-xs font-medium text-slate-300">
+            SuperAdmin Portal · Pandara, Bhubaneswar
+          </span>
         </div>
       </div>
 
-      <div className="w-full max-w-[460px] bg-surface border border-outline rounded-[24px] p-7 sm:p-10 shadow-[0_10px_34px_rgba(25,25,25,0.05)]">
+      <div className="w-full max-w-[460px] bg-surface text-on-surface border border-outline rounded-3xl p-7 sm:p-10 shadow-2xl">
         {errorMessage && (
           <div
             role="alert"
@@ -162,10 +159,10 @@ export function AdminLoginPage() {
         </form>
       </div>
 
-      <footer className="mt-7 flex flex-wrap items-center justify-center gap-2 text-[13px] text-on-surface-variant">
-        <span>Protected by Mahaveer Motors Admin Security</span>
+      <footer className="mt-7 flex flex-wrap items-center justify-center gap-2 text-[13px] text-slate-300">
+        <span>Protected by M/S Mahaveer Motors Admin Security</span>
         <span aria-hidden="true">·</span>
-        <a href={marketplaceUrl} className="font-medium text-on-surface hover:text-primary transition-colors">
+        <a href={marketplaceUrl} className="font-semibold text-[#FACC15] hover:underline transition-colors">
           Back to Marketplace
         </a>
       </footer>

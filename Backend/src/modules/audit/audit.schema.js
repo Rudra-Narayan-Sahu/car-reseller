@@ -62,6 +62,10 @@ function describeAuditAction(row, changes) {
       return `Updated vehicle details (${changes?.name || target})`;
     case 'CAR_STATUS_CHANGED':
       return `Updated publication/availability status on ${target}`;
+    case 'CAR_DISCOUNT_UPDATED':
+      return Number(changes?.discount_amount || 0) > 0
+        ? `Applied ₹${changes.discount_amount} (${changes.discount_percent}% OFF) discount on ${changes?.name || target}`
+        : `Cleared discount on ${changes?.name || target}`;
     case 'CAR_ARCHIVED':
       return `Archived vehicle listing (${changes?.name || target})`;
     case 'CAR_IMAGES_ADDED':
@@ -70,6 +74,8 @@ function describeAuditAction(row, changes) {
       return `Set primary gallery photo on ${target}`;
     case 'CAR_IMAGE_DELETED':
       return `Deleted image #${row.entity_id} from vehicle #${changes?.car_id ?? '?'}`;
+    case 'SHOWROOM_QUERY_STATUS_UPDATED':
+      return `Updated showroom query #${row.entity_id} status to ${changes?.status ?? '?'}`;
     default:
       return `${row.action} on ${target}`;
   }

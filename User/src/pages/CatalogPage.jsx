@@ -61,6 +61,7 @@ export function CatalogPage() {
   const minYear = searchParams.get('min_year') || '';
   const maxKm = searchParams.get('max_km') || '';
   const featured = searchParams.get('featured') === 'true';
+  const discounted = searchParams.get('discounted') === 'true';
   const savedOnly = searchParams.get('saved') === 'true';
   const sort = searchParams.get('sort') || 'newest';
   const page = Math.max(1, Number(searchParams.get('page') || 1));
@@ -137,6 +138,7 @@ export function CatalogPage() {
           min_year: minYear || undefined,
           max_km: maxKm || undefined,
           featured: featured ? 'true' : undefined,
+          discounted: discounted ? 'true' : undefined,
           sort,
           page,
           limit: 12,
@@ -158,7 +160,7 @@ export function CatalogPage() {
       });
 
     return () => controller.abort();
-  }, [q, category, brand, fuel, transmission, minPrice, maxPrice, minYear, maxKm, featured, savedOnly, savedIds, sort, page]);
+  }, [q, category, brand, fuel, transmission, minPrice, maxPrice, minYear, maxKm, featured, discounted, savedOnly, savedIds, sort, page]);
 
   function updateParam(updates) {
     const next = new URLSearchParams(searchParams);

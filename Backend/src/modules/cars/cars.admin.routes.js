@@ -9,6 +9,7 @@ import {
   adminCarsQuerySchema,
   carIdParamSchema,
   createCarSchema,
+  updateCarDiscountSchema,
   updateCarSchema,
   updateCarStatusSchema,
 } from './cars.schema.js';
@@ -34,6 +35,16 @@ export function createAdminCarsRouter({
     '/:carId/status',
     validateRequest({ params: carIdParamSchema, body: updateCarStatusSchema }),
     asyncHandler(controller.updateStatus)
+  );
+  router.patch(
+    '/:carId/discount',
+    validateRequest({ params: carIdParamSchema, body: updateCarDiscountSchema }),
+    asyncHandler(controller.updateDiscount)
+  );
+  router.delete(
+    '/:carId/discount',
+    validateRequest({ params: carIdParamSchema }),
+    asyncHandler(controller.removeDiscount)
   );
   router.delete('/:carId', validateRequest({ params: carIdParamSchema }), asyncHandler(controller.remove));
 

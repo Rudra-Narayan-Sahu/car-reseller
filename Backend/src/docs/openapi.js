@@ -14,12 +14,18 @@ import {
   publicCarsQuerySchema,
   searchCarsQuerySchema,
   similarCarsQuerySchema,
+  updateCarDiscountSchema,
   updateCarSchema,
   updateCarStatusSchema,
 } from '../modules/cars/cars.schema.js';
 import { brandsQuerySchema } from '../modules/catalog/catalog.schema.js';
 import { adminInquiriesQuerySchema, createWhatsappInquirySchema } from '../modules/inquiries/inquiries.schema.js';
 import { recommendationsQuerySchema } from '../modules/recommendations/recommendation.schema.js';
+import {
+  adminShowroomQueriesQuerySchema,
+  createShowroomQuerySchema,
+  updateShowroomQueryStatusSchema,
+} from '../modules/showroomQueries/showroomQueries.schema.js';
 
 function toSchema(zodSchema) {
   return z.toJSONSchema(zodSchema, {
@@ -92,7 +98,10 @@ export function buildOpenApiSpec() {
         CreateCarRequest: toSchema(createCarSchema),
         UpdateCarRequest: toSchema(updateCarSchema),
         UpdateCarStatusRequest: toSchema(updateCarStatusSchema),
+        UpdateCarDiscountRequest: toSchema(updateCarDiscountSchema),
         CreateWhatsappInquiryRequest: toSchema(createWhatsappInquirySchema),
+        CreateShowroomQueryRequest: toSchema(createShowroomQuerySchema),
+        UpdateShowroomQueryStatusRequest: toSchema(updateShowroomQueryStatusSchema),
       },
     },
     paths: {
@@ -181,6 +190,21 @@ export function buildOpenApiSpec() {
             201: { description: 'Inquiry logged & WhatsApp URL returned' },
             404: { description: 'Car not found' },
             409: { description: 'Car already sold' },
+          },
+        },
+      },
+      '/showroom-queries': {
+        post: {
+          tags: ['Inquiries'],
+          summary: 'Submit a Pandara showroom enquiry (test drive, re-finance, Car Spa, or general)',
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/CreateShowroomQueryRequest' } } },
+          },
+          responses: {
+            201: { description: 'Showroom query persisted' },
+            404: { description: 'Selected car not found' },
+            409: { description: 'Selected car already sold' },
           },
         },
       },
@@ -297,6 +321,26 @@ export function buildOpenApiSpec() {
           responses: { 200: { description: 'Status updated' }, 409: { description: 'Business invariant violation' } },
         },
       },
+      '/admin/cars/{carId}/discount': {
+        patch: {
+          tags: ['Admin Cars'],
+          security: [{ BearerAuth: [] }],
+          summary: 'Apply or update a flat or percentage discount on a car',
+          parameters: [{ name: 'carId', in: 'path', required: true, schema: { type: 'integer' } }],
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/UpdateCarDiscountRequest' } } },
+          },
+          responses: { 200: { description: 'Discount applied' }, 400: { description: 'Invalid discount' }, 404: { description: 'Not found' } },
+        },
+        delete: {
+          tags: ['Admin Cars'],
+          security: [{ BearerAuth: [] }],
+          summary: 'Remove active discount and restore base price',
+          parameters: [{ name: 'carId', in: 'path', required: true, schema: { type: 'integer' } }],
+          responses: { 200: { description: 'Discount cleared' }, 404: { description: 'Not found' } },
+        },
+      },
       '/admin/cars/{carId}/images': {
         post: {
           tags: ['Admin Media'],
@@ -334,6 +378,28 @@ export function buildOpenApiSpec() {
           summary: 'List customer WhatsApp inquiries',
           parameters: queryParametersFromZod(adminInquiriesQuerySchema),
           responses: { 200: { description: 'Paginated inquiries' } },
+        },
+      },
+      '/admin/showroom-queries': {
+        get: {
+          tags: ['Admin Inquiries'],
+          security: [{ BearerAuth: [] }],
+          summary: 'List homepage showroom queries',
+          parameters: queryParametersFromZod(adminShowroomQueriesQuerySchema),
+          responses: { 200: { description: 'Paginated showroom queries' } },
+        },
+      },
+      '/admin/showroom-queries/{queryId}/status': {
+        patch: {
+          tags: ['Admin Inquiries'],
+          security: [{ BearerAuth: [] }],
+          summary: 'Update status on a showroom query',
+          parameters: [{ name: 'queryId', in: 'path', required: true, schema: { type: 'integer' } }],
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/UpdateShowroomQueryStatusRequest' } } },
+          },
+          responses: { 200: { description: 'Updated showroom query' }, 404: { description: 'Not found' } },
         },
       },
       '/admin/admins': {

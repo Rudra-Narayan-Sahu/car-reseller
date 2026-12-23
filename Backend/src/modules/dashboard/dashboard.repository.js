@@ -43,4 +43,19 @@ export const dashboardRepository = {
       inquiriesLast7Days: Number(recentRow?.total || 0),
     };
   },
+
+  async getShowroomQueryMetrics(executor = db) {
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const [totalRow, newRow, recentRow] = await Promise.all([
+      executor('showroom_queries').count('id as total').first(),
+      executor('showroom_queries').where({ status: 'NEW' }).count('id as total').first(),
+      executor('showroom_queries').where('created_at', '>=', sevenDaysAgo).count('id as total').first(),
+    ]);
+
+    return {
+      totalQueries: Number(totalRow?.total || 0),
+      newQueries: Number(newRow?.total || 0),
+      queriesLast7Days: Number(recentRow?.total || 0),
+    };
+  },
 };

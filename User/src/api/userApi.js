@@ -57,6 +57,7 @@ export const userApi = {
   getRecommendations: (params = {}, options = {}) =>
     publicRequest(`/recommendations${buildQuery(params)}`, options),
   createWhatsappInquiry: (payload) => publicRequest('/inquiries/whatsapp', { method: 'POST', body: payload }),
+  createShowroomQuery: (payload) => publicRequest('/showroom-queries', { method: 'POST', body: payload }),
   trackWhatsappClick: (carId) => {
     const id = Number(carId);
     if (!Number.isInteger(id) || id <= 0) return;

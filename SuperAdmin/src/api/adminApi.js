@@ -36,6 +36,10 @@ export const adminApi = {
   updateCar: (carId, payload) => apiRequest(`/admin/cars/${carId}`, { method: 'PUT', body: payload, auth: true }),
   updateCarStatus: (carId, payload) =>
     apiRequest(`/admin/cars/${carId}/status`, { method: 'PATCH', body: payload, auth: true }),
+  updateCarDiscount: (carId, payload) =>
+    apiRequest(`/admin/cars/${carId}/discount`, { method: 'PATCH', body: payload, auth: true }),
+  removeCarDiscount: (carId) =>
+    apiRequest(`/admin/cars/${carId}/discount`, { method: 'DELETE', auth: true }),
   archiveCar: (carId) => apiRequest(`/admin/cars/${carId}`, { method: 'DELETE', auth: true }),
 
   uploadCarImages: (carId, files, setPrimaryIndex = undefined) => {
@@ -65,6 +69,22 @@ export const adminApi = {
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return apiRequest(`/admin/inquiries${suffix}`, { auth: true });
   },
+
+  listShowroomQueries: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    });
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiRequest(`/admin/showroom-queries${suffix}`, { auth: true });
+  },
+
+  updateShowroomQueryStatus: (queryId, status) =>
+    apiRequest(`/admin/showroom-queries/${queryId}/status`, {
+      method: 'PATCH',
+      body: { status },
+      auth: true,
+    }),
 
   listLogs: (params = {}) => {
     const qs = new URLSearchParams();

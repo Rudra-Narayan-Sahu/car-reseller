@@ -60,16 +60,20 @@ export function createDashboardService({
       const cacheKey = adminNs ? cacheKeys.adminDashboard(adminNs) : null;
 
       return cache.getOrSet(cacheKey, CACHE_TTLS.ADMIN_DASHBOARD, async () => {
-        const [countRows, recentAdditions, recentUpdates, inquiryMetrics] = await Promise.all([
+        const [countRows, recentAdditions, recentUpdates, inquiryMetrics, showroomQueryMetrics] = await Promise.all([
           dashboardRepo.getInventoryCounts(db),
           dashboardRepo.getRecentCars(db, { orderBy: 'created_at', limit: 5 }),
           dashboardRepo.getRecentCars(db, { orderBy: 'updated_at', limit: 5 }),
           dashboardRepo.getInquiryMetrics(db),
+          typeof dashboardRepo.getShowroomQueryMetrics === 'function'
+            ? dashboardRepo.getShowroomQueryMetrics(db)
+            : Promise.resolve({ totalQueries: 0, newQueries: 0, queriesLast7Days: 0 }),
         ]);
 
         return {
           inventory: aggregateCounts(countRows),
           inquiries: inquiryMetrics,
+          showroomQueries: showroomQueryMetrics,
           recentAdditions: recentAdditions.map(mapRecentCar),
           recentUpdates: recentUpdates.map(mapRecentCar),
         };

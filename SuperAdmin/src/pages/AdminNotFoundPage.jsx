@@ -2,7 +2,6 @@ import { ArrowLeft, LayoutDashboard, LogIn } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AdminNotFoundIllustration } from '../components/AdminNotFoundIllustration.jsx';
 import { BrandLogo } from '../components/BrandLogo.jsx';
-import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export function AdminNotFoundPage() {
@@ -14,15 +13,11 @@ export function AdminNotFoundPage() {
 
   return (
     <div className="relative min-h-screen bg-surface-canvas flex flex-col items-center justify-center px-4 py-12">
-      <div className="absolute top-5 right-5 sm:top-6 sm:right-8">
-        <ThemeToggleSwitch />
-      </div>
-
       <div className="flex items-center justify-center gap-3 mb-7">
         <BrandLogo size="lg" />
         <div className="flex flex-col">
-          <span className="font-headline text-2xl font-bold tracking-tight text-on-surface leading-tight">
-            Mahaveer Motors
+          <span className="font-headline text-2xl font-extrabold tracking-tight text-on-surface leading-tight">
+            M/S MAHAVEER MOTORS
           </span>
           <span className="text-xs font-medium text-on-surface-variant">SuperAdmin Portal</span>
         </div>

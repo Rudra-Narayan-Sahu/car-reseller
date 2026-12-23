@@ -22,6 +22,7 @@ function persistCookieConsent(choice) {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, choice);
+    window.dispatchEvent(new CustomEvent('mahaveer-cookie-consent-resolved'));
   } catch {
     // Ignore storage write errors in private browsing or restricted contexts
   }

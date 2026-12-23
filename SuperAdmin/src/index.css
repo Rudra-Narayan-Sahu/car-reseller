@@ -1,68 +1,60 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-orange: #F04B27;
+  --color-navy: #0B2559;
+  --color-navy-deep: #06183D;
+  --color-navy-mid: #12367E;
+  --color-gold: #FACC15;
+  --color-brand-orange: #E63918;
   --color-brand-coral: #FF795C;
-  --color-primary: #B72400;
-  --color-primary-hover: #961D00;
+  --color-primary: #E63918;
+  --color-primary-hover: #C82E11;
   --color-on-primary: #FFFFFF;
-  --color-primary-container: #FFEDE9;
-  --color-on-primary-container: #630F00;
+  --color-primary-container: #FEF2F2;
+  --color-on-primary-container: #0B2559;
   --color-surface: #FFFFFF;
-  --color-surface-canvas: #FAFAF9;
-  --color-surface-container: #F4F4F2;
-  --color-on-surface: #191919;
-  --color-on-surface-variant: #595959;
-  --color-secondary-text: #777777;
-  --color-outline: #EEEEEE;
-  --color-outline-strong: #D4D4D4;
-  --color-success: #15803D;
-  --color-success-container: #DCFCE7;
-  --color-on-success-container: #14532D;
-  --color-info: #1D4ED8;
-  --color-info-container: #DBEAFE;
-  --color-on-info-container: #1E3A8A;
-  --color-error: #BA1A1A;
-  --color-error-container: #FFEDEA;
-  --color-on-error-container: #690005;
+  --color-surface-canvas: #F8FAFC;
+  --color-surface-container: #F1F5F9;
+  --color-on-surface: #0B2559;
+  --color-on-surface-variant: #475569;
+  --color-secondary-text: #64748B;
+  --color-outline: #E2E8F0;
+  --color-outline-strong: #CBD5E1;
+  --color-success: #047857;
+  --color-success-container: #ECFDF5;
+  --color-on-success-container: #065F46;
+  --color-info: #0B2559;
+  --color-info-container: #EFF6FF;
+  --color-on-info-container: #0B2559;
+  --color-error: #E63918;
+  --color-error-container: #FEF2F2;
+  --color-on-error-container: #991B1B;
 
-  --font-headline: "Nunito Sans", system-ui, -apple-system, sans-serif;
-  --font-body: "Nunito Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-}
-
-:root.dark {
-  --color-brand-orange: #FF5D3A;
-  --color-brand-coral: #FF856B;
-  --color-primary: #E04826;
-  --color-primary-hover: #C93A1A;
-  --color-on-primary: #FFFFFF;
-  --color-primary-container: #3D1A12;
-  --color-on-primary-container: #FFD6CC;
-  --color-surface: #18181B;
-  --color-surface-canvas: #0F0F12;
-  --color-surface-container: #222227;
-  --color-on-surface: #F4F4F5;
-  --color-on-surface-variant: #B4B4BC;
-  --color-secondary-text: #8A8A94;
-  --color-outline: #2A2A30;
-  --color-outline-strong: #3F3F48;
-  --color-success: #4ADE80;
-  --color-success-container: #112A1B;
-  --color-on-success-container: #86EFAC;
-  --color-info: #60A5FA;
-  --color-info-container: #13223A;
-  --color-on-info-container: #93C5FD;
-  --color-error: #F87171;
-  --color-error-container: #381518;
-  --color-on-error-container: #FCA5A5;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-headline: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
     font-family: var(--font-body);
     background-color: var(--color-surface-canvas);
     color: var(--color-on-surface);
-    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-headline {
+    font-family: var(--font-headline);
   }
 }

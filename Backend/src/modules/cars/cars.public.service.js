@@ -22,6 +22,7 @@ function mapQueryToFilters(query) {
     maxYear: query.max_year,
     maxKm: query.max_km,
     featured: query.featured,
+    discounted: query.discounted,
     q: query.q,
   };
 }

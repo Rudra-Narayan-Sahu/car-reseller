@@ -21,6 +21,8 @@ import { adminInquiriesRouter as defaultAdminInquiriesRouter } from './modules/i
 import { publicInquiriesRouter as defaultPublicInquiriesRouter } from './modules/inquiries/inquiries.public.routes.js';
 import { adminMediaRouter as defaultAdminMediaRouter } from './modules/media/media.routes.js';
 import { recommendationRouter as defaultRecommendationRouter } from './modules/recommendations/recommendation.routes.js';
+import { adminShowroomQueriesRouter as defaultAdminShowroomQueriesRouter } from './modules/showroomQueries/showroomQueries.admin.routes.js';
+import { publicShowroomQueriesRouter as defaultPublicShowroomQueriesRouter } from './modules/showroomQueries/showroomQueries.public.routes.js';
 
 export function createApp({
   authRouter = defaultAuthRouter,
@@ -30,10 +32,12 @@ export function createApp({
   adminDashboardRouter = defaultAdminDashboardRouter,
   adminLogsRouter = defaultAdminLogsRouter,
   adminInquiriesRouter = defaultAdminInquiriesRouter,
+  adminShowroomQueriesRouter = defaultAdminShowroomQueriesRouter,
   publicCarsRouter = defaultPublicCarsRouter,
   catalogRouter = defaultCatalogRouter,
   recommendationRouter = defaultRecommendationRouter,
   publicInquiriesRouter = defaultPublicInquiriesRouter,
+  publicShowroomQueriesRouter = defaultPublicShowroomQueriesRouter,
   enableApiDocs = !env.IS_PRODUCTION || env.ENABLE_API_DOCS,
 } = {}) {
   const app = express();
@@ -109,6 +113,7 @@ export function createApp({
   app.use('/api/v1/cars', publicCarsRouter);
   app.use('/api/v1/recommendations', recommendationRouter);
   app.use('/api/v1/inquiries', publicInquiriesRouter);
+  app.use('/api/v1/showroom-queries', publicShowroomQueriesRouter);
   app.use('/api/v1', catalogRouter);
 
   app.use('/api/v1/admin', adminApiLimiter);
@@ -118,6 +123,7 @@ export function createApp({
   app.use('/api/v1/admin/logs', adminLogsRouter);
   app.use('/api/v1/admin/cars', adminCarsRouter);
   app.use('/api/v1/admin/inquiries', adminInquiriesRouter);
+  app.use('/api/v1/admin/showroom-queries', adminShowroomQueriesRouter);
   app.use('/api/v1/admin', adminMediaRouter);
 
   app.use(notFoundHandler);

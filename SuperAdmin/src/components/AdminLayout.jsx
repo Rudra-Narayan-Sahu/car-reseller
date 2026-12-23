@@ -2,10 +2,12 @@ import {
   Bell,
   Car,
   ChevronDown,
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageSquare,
+  Percent,
   ScrollText,
   Search,
   Settings,
@@ -16,11 +18,12 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getAdminInitials } from '../utils/formatters.js';
 import { BrandLogo } from './BrandLogo.jsx';
-import { ThemeToggleSwitch } from './ThemeToggleSwitch.jsx';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/cars', label: 'Manage Cars', icon: Car },
+  { to: '/discounts', label: 'Discounts', icon: Percent },
+  { to: '/showroom-queries', label: 'Showroom Queries', icon: ClipboardList },
   { to: '/inquiries', label: 'WhatsApp Inquiries', icon: MessageSquare },
   { to: '/logs', label: 'Logs', icon: ScrollText },
   { to: '/settings', label: 'Settings', icon: Settings },
@@ -55,21 +58,21 @@ export function AdminLayout({ title, breadcrumb, searchValue = '', onSearchChang
         }`}
       >
         <div>
-          <div className="px-6 py-4 border-b border-outline flex items-center justify-between gap-2">
+          <div className="px-6 py-4 bg-[#0B2559] text-white border-b border-white/10 flex items-center justify-between gap-2">
             <Link to="/dashboard" className="inline-flex items-center gap-2.5">
               <BrandLogo size="md" />
               <div className="flex flex-col">
-                <span className="font-headline text-sm font-bold text-on-surface leading-tight">
-                  Mahaveer Motors
+                <span className="font-headline text-sm font-extrabold text-white leading-tight tracking-tight">
+                  M/S MAHAVEER MOTORS
                 </span>
-                <span className="text-xs font-medium text-on-surface-variant">Super Admin</span>
+                <span className="text-[11px] font-medium text-slate-300">SuperAdmin Portal</span>
               </div>
             </Link>
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
               aria-label="Close sidebar"
-              className="lg:hidden p-1 rounded-lg text-on-surface-variant hover:text-on-surface"
+              className="lg:hidden p-1 rounded-lg text-slate-200 hover:text-white"
             >
               <X className="w-5 h-5" />
             </button>
@@ -82,9 +85,9 @@ export function AdminLayout({ title, breadcrumb, searchValue = '', onSearchChang
                 to={to}
                 onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-[13px] font-medium transition-colors ${
+                  `flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-[13px] font-semibold transition-colors ${
                     isActive
-                      ? 'bg-primary-container text-on-primary-container border-l-4 border-brand-orange'
+                      ? 'bg-[#0B2559] text-white border-l-4 border-[#E63918]'
                       : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
                   }`
                 }
@@ -92,7 +95,7 @@ export function AdminLayout({ title, breadcrumb, searchValue = '', onSearchChang
                 {({ isActive }) => (
                   <>
                     <Icon
-                      className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-orange' : ''}`}
+                      className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#FACC15]' : ''}`}
                       aria-hidden="true"
                     />
                     <span>{label}</span>
@@ -155,8 +158,6 @@ export function AdminLayout({ title, breadcrumb, searchValue = '', onSearchChang
                 />
               </div>
             )}
-
-            <ThemeToggleSwitch />
 
             <Link
               to="/inquiries"

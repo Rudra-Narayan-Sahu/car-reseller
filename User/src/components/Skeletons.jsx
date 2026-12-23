@@ -52,17 +52,65 @@ export function CarCardSkeleton({ compact = false }) {
   );
 }
 
+export function HomeCarCardSkeleton({ compact = false }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs flex flex-col ${
+        compact ? 'w-[285px] sm:w-[308px] shrink-0 snap-start' : 'w-full'
+      }`}
+    >
+      <SkeletonBox className="aspect-[16/10] w-full rounded-none" />
+
+      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <SkeletonBox className="h-3 w-24 rounded-md" />
+            <SkeletonBox className="h-5 w-12 rounded-full" />
+          </div>
+          <SkeletonBox className="h-5 w-4/5 rounded-md mt-2" />
+          <SkeletonBox className="h-3 w-1/2 rounded-md mt-1.5" />
+
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            <SkeletonBox className="h-6 w-20 rounded-md" />
+            <SkeletonBox className="h-6 w-14 rounded-md" />
+            <SkeletonBox className="h-6 w-16 rounded-md" />
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-slate-100 flex flex-col gap-3">
+          <div>
+            <div className="flex items-baseline justify-between gap-2">
+              <SkeletonBox className="h-6 w-28 rounded-md" />
+              <SkeletonBox className="h-3.5 w-16 rounded-md" />
+            </div>
+            <div className="flex items-center justify-between gap-2 mt-1.5">
+              <SkeletonBox className="h-3 w-28 rounded-md" />
+              <SkeletonBox className="h-6 w-20 rounded-full" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <SkeletonBox className="h-[38px] rounded-xl" />
+            <SkeletonBox className="h-[38px] rounded-xl" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function HeroCarSkeleton() {
   return (
     <div
       role="status"
       aria-busy="true"
       aria-label="Loading featured vehicle"
-      className="rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-5 shadow-2xl flex flex-col gap-4"
+      className="rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-4 sm:p-5 shadow-2xl flex flex-col gap-4"
     >
       <div className="flex items-center justify-between gap-2">
+        <SkeletonBox variant="dark" className="h-6 w-28 rounded-full" />
         <SkeletonBox variant="dark" className="h-6 w-20 rounded-full" />
-        <SkeletonBox variant="dark" className="h-3.5 w-28 rounded-md" />
       </div>
 
       <SkeletonBox variant="dark" className="w-full aspect-[16/10] rounded-2xl border border-white/10" />
@@ -76,9 +124,9 @@ export function HeroCarSkeleton() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <SkeletonBox variant="dark" className="h-[40px] rounded-full" />
-        <SkeletonBox variant="dark" className="h-[40px] rounded-full" />
+      <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5">
+        <SkeletonBox variant="dark" className="h-[42px] rounded-xl" />
+        <SkeletonBox variant="dark" className="h-[42px] rounded-xl" />
       </div>
     </div>
   );

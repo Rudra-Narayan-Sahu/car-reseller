@@ -53,6 +53,21 @@ export const updateCarStatusSchema = z
     { message: 'At least one status field (publication_status, availability_status, or is_featured) is required' }
   );
 
+export const updateCarDiscountSchema = z
+  .object({
+    discount_type: z.enum(['AMOUNT', 'PERCENT']).optional().default('AMOUNT'),
+    discount_value: z.coerce.number().min(0).max(999999999.99),
+  })
+  .superRefine((data, ctx) => {
+    if (data.discount_type === 'PERCENT' && data.discount_value >= 100) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['discount_value'],
+        message: 'Percentage discount must be strictly less than 100%',
+      });
+    }
+  });
+
 export const carIdParamSchema = z.object({
   carId: z.coerce.number().int().positive(),
 });
@@ -86,6 +101,10 @@ const publicCarsFilterShape = {
   max_year: z.coerce.number().int().min(1980).max(maxYear).optional(),
   max_km: z.coerce.number().int().min(0).optional(),
   featured: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
+  discounted: z
     .enum(['true', 'false'])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === 'true')),
@@ -190,10 +209,15 @@ function mapSharedCarBase(row) {
     manufacturingYear: row.manufacturing_year,
     kilometersDriven: row.kilometers_driven,
     sellingPrice: String(row.selling_price),
+    originalPrice:
+      row.original_price !== null && row.original_price !== undefined ? String(row.original_price) : null,
+    discountAmount: Number(row.discount_amount || 0),
+    discountPercent: Number(row.discount_percent || 0),
     isNegotiable: Boolean(row.is_negotiable),
     availabilityStatus: row.availability_status,
     isFeatured: Boolean(row.is_featured),
     publishedAt: row.published_at ?? null,
+    updatedAt: row.updated_at ?? null,
   };
 }
 

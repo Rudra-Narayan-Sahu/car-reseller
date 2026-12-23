@@ -151,7 +151,7 @@ function BrandVector({ slug, name }) {
             fill="#C8102E"
             fontSize="14.5"
             fontWeight="900"
-            fontFamily="Rubik, system-ui, sans-serif"
+            fontFamily="system-ui, -apple-system, sans-serif"
             letterSpacing="-0.5"
           >
             MG

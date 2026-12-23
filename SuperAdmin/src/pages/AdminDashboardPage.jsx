@@ -28,6 +28,7 @@ export function AdminDashboardPage() {
 
   const inv = data?.inventory || { totalListed: 0, available: 0, draft: 0, sold: 0, featured: 0 };
   const inq = data?.inquiries || { totalInquiries: 0, inquiriesLast7Days: 0 };
+  const sq = data?.showroomQueries || { totalQueries: 0, newQueries: 0, queriesLast7Days: 0 };
 
   return (
     <AdminLayout title="Dashboard Overview" breadcrumb="Overview">
@@ -76,17 +77,40 @@ export function AdminDashboardPage() {
             ))}
           </section>
 
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
             <div className="bg-surface border border-outline rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-on-surface-variant">Featured on Homepage</p>
                 <p className="text-xl font-bold text-on-surface tabular-nums">{inv.featured} Vehicles</p>
               </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <Link
+                  to="/discounts"
+                  className="text-xs font-semibold text-on-surface-variant hover:text-primary hover:underline"
+                >
+                  Discounts
+                </Link>
+                <Link
+                  to="/cars"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline shrink-0"
+                >
+                  Manage <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="bg-surface border border-outline rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium text-on-surface-variant">Showroom Queries (New / Total)</p>
+                <p className="text-xl font-bold text-on-surface tabular-nums">
+                  {sq.newQueries} / {sq.totalQueries}
+                </p>
+              </div>
               <Link
-                to="/cars"
+                to="/showroom-queries"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline shrink-0"
               >
-                Manage <ArrowRight className="w-4 h-4" />
+                View Queries <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
 

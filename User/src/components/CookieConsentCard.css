@@ -45,7 +45,7 @@
 
 .mahaveer-cookie-card__heading {
   margin: 0;
-  font-family: var(--font-display, "Rubik", sans-serif);
+  font-family: var(--font-display, system-ui, -apple-system, sans-serif);
   font-size: 1.2em;
   font-weight: 800;
   line-height: 1.25;
@@ -54,7 +54,7 @@
 
 .mahaveer-cookie-card__description {
   margin: 0;
-  font-family: var(--font-body, "Rubik", sans-serif);
+  font-family: var(--font-body, system-ui, -apple-system, sans-serif);
   text-align: center;
   font-size: 0.72em;
   line-height: 1.45;

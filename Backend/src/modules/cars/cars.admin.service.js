@@ -129,6 +129,11 @@ export function createAdminCarsService({
 
         await lookupVerifier(trx, payload);
         const updateFields = buildUpdatePayload(payload);
+        if (Number(payload.selling_price) !== Number(existing.selling_price)) {
+          updateFields.original_price = null;
+          updateFields.discount_amount = '0.00';
+          updateFields.discount_percent = '0.00';
+        }
         const saved = await carsRepo.updateCar(trx, carId, updateFields);
 
         await auditSvc.record(trx, {
@@ -250,6 +255,93 @@ export function createAdminCarsService({
 
       await cache.invalidateCarMutation({ carId: archived.id, slug: archived.slug });
       return { id: archived.id, archived: true };
+    },
+
+    async applyCarDiscount({ carId, payload, adminId, ipAddress, requestId }) {
+      const updated = await db.transaction(async (trx) => {
+        const existing = await carsRepo.findByIdForUpdate(trx, carId);
+        if (!existing || existing.deleted_at) {
+          throw new NotFoundError('Car not found');
+        }
+
+        const hasActiveDiscount =
+          Number(existing.discount_amount || 0) > 0 &&
+          existing.original_price !== null &&
+          existing.original_price !== undefined;
+        const basePrice = hasActiveDiscount
+          ? Number(existing.original_price)
+          : Number(existing.selling_price);
+
+        const rawValue = Number(payload.discount_value || 0);
+        const discountType = payload.discount_type || 'AMOUNT';
+        let patch;
+
+        if (rawValue === 0) {
+          patch = {
+            selling_price: basePrice.toFixed(2),
+            original_price: null,
+            discount_amount: '0.00',
+            discount_percent: '0.00',
+          };
+        } else {
+          const rawDiscountAmount =
+            discountType === 'PERCENT' ? basePrice * (rawValue / 100) : rawValue;
+          const discountAmount = Math.round(rawDiscountAmount * 100) / 100;
+
+          if (!Number.isFinite(discountAmount) || discountAmount <= 0 || discountAmount >= basePrice) {
+            throw new ValidationError(
+              'Discount must be positive and strictly less than the vehicle price'
+            );
+          }
+
+          const finalPrice = Math.round((basePrice - discountAmount) * 100) / 100;
+          const discountPercent =
+            discountType === 'PERCENT'
+              ? Math.round(rawValue * 100) / 100
+              : Math.round((discountAmount / basePrice) * 10000) / 100;
+
+          patch = {
+            original_price: basePrice.toFixed(2),
+            selling_price: finalPrice.toFixed(2),
+            discount_amount: discountAmount.toFixed(2),
+            discount_percent: discountPercent.toFixed(2),
+          };
+        }
+
+        const saved = await carsRepo.updateCar(trx, carId, patch);
+
+        await auditSvc.record(trx, {
+          adminId,
+          action: AUDIT_ACTIONS.CAR_DISCOUNT_UPDATED,
+          entityType: 'car',
+          entityId: carId,
+          changes: {
+            name: saved.name,
+            discount_type: discountType,
+            discount_amount: saved.discount_amount,
+            discount_percent: saved.discount_percent,
+            original_price: saved.original_price,
+            selling_price: saved.selling_price,
+          },
+          ipAddress,
+          requestId,
+        });
+
+        return saved;
+      });
+
+      await cache.invalidateCarMutation({ carId: updated.id, slug: updated.slug });
+      return toAdminCarDTO(updated);
+    },
+
+    async clearCarDiscount({ carId, adminId, ipAddress, requestId }) {
+      return this.applyCarDiscount({
+        carId,
+        payload: { discount_type: 'AMOUNT', discount_value: 0 },
+        adminId,
+        ipAddress,
+        requestId,
+      });
     },
   };
 }
