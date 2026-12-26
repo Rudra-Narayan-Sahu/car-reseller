@@ -12,6 +12,8 @@ services:
         value: production
       - key: TRUST_PROXY
         value: "1"
+      - key: PUBLIC_SITE_URL
+        value: https://car-reseller-gamma.vercel.app
       - key: LOG_LEVEL
         value: info
       - key: DB_PORT

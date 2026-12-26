@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /cars?*saved=true
+Disallow: /cars?*q=
+
+Sitemap: https://car-reseller-gamma.vercel.app/sitemap.xml

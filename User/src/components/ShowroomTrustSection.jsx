@@ -86,7 +86,10 @@ export function ShowroomTrustSection({ totalAvailable = 0, brandsCount = 0, load
             <img
               src={mahaveerCard}
               alt="M/S Mahaveer Motors Official Showroom Card - Jilu Prusty Proprietor"
+              width="1024"
+              height="624"
               loading="lazy"
+              decoding="async"
               className="w-full h-auto block"
             />
           </div>

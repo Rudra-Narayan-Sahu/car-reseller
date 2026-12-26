@@ -18,6 +18,7 @@ import { Navbar } from '../components/Navbar.jsx';
 import { CarCardSkeleton, CatalogFilterPillsSkeleton, SkeletonBox } from '../components/Skeletons.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
 import { formatLakhs } from '../utils/formatters.js';
+import { buildAbsoluteUrl, buildBreadcrumbSchema, useSeo } from '../utils/seo.js';
 
 const SORT_OPTIONS = [
   { label: 'Sort: Latest Added', value: 'newest' },
@@ -67,6 +68,60 @@ export function CatalogPage() {
   const page = Math.max(1, Number(searchParams.get('page') || 1));
 
   const [searchInput, setSearchInput] = useState(q);
+
+  const selectedBrandObj = (metadata.brands || []).find((b) => b.slug === brand);
+  const selectedCategoryObj = (metadata.categories || []).find((c) => c.slug === category);
+  const extraFacets = [fuel, transmission, minPrice, maxPrice, minYear, maxKm, discounted ? '1' : ''].filter(Boolean);
+  const isSingleBrandPage =
+    Boolean(brand) && !category && !q && !featured && !savedOnly && extraFacets.length === 0 && page === 1;
+  const isSingleCategoryPage =
+    Boolean(category) && !brand && !q && !featured && !savedOnly && extraFacets.length === 0 && page === 1;
+
+  const catalogCanonicalPath = isSingleBrandPage
+    ? `/cars?brand=${encodeURIComponent(brand)}`
+    : isSingleCategoryPage
+      ? `/cars?category=${encodeURIComponent(category)}`
+      : featured && !brand && !category && !q && !savedOnly && extraFacets.length === 0 && page === 1
+        ? '/cars?featured=true'
+        : '/cars';
+
+  const shouldIndexCatalog = !savedOnly && !q && extraFacets.length === 0 && !(brand && category);
+  const catalogTitle = savedOnly
+    ? 'Saved Cars Shortlist | M/S Mahaveer Motors'
+    : q
+      ? `Search "${q}" — Used Cars in Bhubaneswar | M/S Mahaveer Motors`
+      : isSingleBrandPage && selectedBrandObj
+        ? `Used ${selectedBrandObj.name} Cars in Bhubaneswar | M/S Mahaveer Motors`
+        : isSingleCategoryPage && selectedCategoryObj
+          ? `Used ${selectedCategoryObj.name} Cars in Bhubaneswar | M/S Mahaveer Motors`
+          : featured
+            ? 'Featured Certified Used Cars in Bhubaneswar | M/S Mahaveer Motors'
+            : 'Buy Certified Used Cars in Bhubaneswar | M/S Mahaveer Motors';
+
+  const catalogDescription =
+    'Explore live verified pre-owned cars at M/S Mahaveer Motors, Pandara, Bhubaneswar. Filter by budget, brand, fuel type, transmission, and manufacturing year.';
+
+  useSeo({
+    title: catalogTitle,
+    description: catalogDescription,
+    canonicalPath: catalogCanonicalPath,
+    robots: shouldIndexCatalog ? 'index, follow' : 'noindex, follow',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildBreadcrumbSchema([
+          { name: 'Home', url: buildAbsoluteUrl('/') },
+          { name: 'Buy Cars', url: buildAbsoluteUrl('/cars') },
+        ]),
+        {
+          '@type': 'CollectionPage',
+          name: catalogTitle,
+          description: catalogDescription,
+          url: buildAbsoluteUrl(catalogCanonicalPath),
+        },
+      ],
+    },
+  });
 
   useEffect(() => {
     setSearchInput(q);
@@ -543,6 +598,7 @@ export function CatalogPage() {
           </aside>
 
           <div className="lg:col-span-9 flex flex-col gap-6">
+            <h2 className="sr-only">Matching Vehicles</h2>
             {error && (
               <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
                 {error}

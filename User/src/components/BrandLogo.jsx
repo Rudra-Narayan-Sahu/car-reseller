@@ -11,6 +11,9 @@ export function BrandLogo({ size = 'md' }) {
     <img
       src={mmLogo}
       alt="M/S Mahaveer Motors Logo"
+      width="48"
+      height="48"
+      decoding="async"
       className={`${SIZE_CLASSES[size] || SIZE_CLASSES.md} rounded-full object-cover border border-slate-200 bg-white shrink-0`}
     />
   );

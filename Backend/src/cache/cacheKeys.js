@@ -13,6 +13,8 @@ export const CACHE_TTLS = Object.freeze({
   REC_POOL: 300,
   CATALOG_LOOKUPS: 3600,
   ADMIN_DASHBOARD: 60,
+  SITEMAP: 300,
+  SEO_RENDER: 300,
 });
 
 export function canonicalCarIdentifier(idOrSlug) {
@@ -50,5 +52,11 @@ export const cacheKeys = {
   },
   adminDashboard(nsVersion) {
     return `autoza:v1:admin:dashboard:v${nsVersion}`;
+  },
+  sitemap(nsVersion) {
+    return `autoza:v1:seo:sitemap:v${nsVersion}`;
+  },
+  seoRender(nsVersion, pathHash) {
+    return `autoza:v1:seo:render:v${nsVersion}:${pathHash}`;
   },
 };

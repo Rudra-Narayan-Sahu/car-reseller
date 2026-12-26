@@ -16,10 +16,15 @@ import {
   PopularBrandsSkeleton,
   SkeletonBox,
 } from '../components/Skeletons.jsx';
-import { getCarWhatsappHref, getCommonWhatsappHref, SHOWROOM_INFO } from '../config/showroom.js';
+import {
+  getCarWhatsappHref,
+  getCommonWhatsappHref,
+  SHOWROOM_INFO,
+} from '../config/showroom.js';
 import { useCompare } from '../context/CompareContext.jsx';
 import { formatINR, formatKm } from '../utils/formatters.js';
 import { parseAdvisorPrompt } from '../utils/security.js';
+import { buildAbsoluteUrl, buildLocalBusinessSchema, getPublicSiteOrigin, useSeo } from '../utils/seo.js';
 
 const BUDGET_OPTIONS = [
   { label: 'Any Budget', value: '' },
@@ -227,6 +232,46 @@ export function HomePage() {
   }, []);
 
   const heroCar = featuredCars[0] || latestCars[0] || null;
+
+  const siteOrigin = getPublicSiteOrigin();
+  const homeSchemaCars = (featuredCars.length ? featuredCars : latestCars).slice(0, 8);
+  useSeo({
+    title: 'M/S Mahaveer Motors | Certified Pre-Owned Cars in Bhubaneswar',
+    description:
+      'Buy verified used cars in Pandara, Bhubaneswar at M/S Mahaveer Motors. 200-point inspected inventory, transparent INR pricing, RC transfer, re-finance, and Car Spa.',
+    canonicalPath: '/',
+    ogImage: buildAbsoluteUrl('/images/brand/mahaveer-card.jpg'),
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildLocalBusinessSchema(siteOrigin),
+        {
+          '@type': 'WebSite',
+          name: SHOWROOM_INFO.brandName,
+          url: siteOrigin,
+          potentialAction: {
+            '@type': 'SearchAction',
+            target: `${siteOrigin}/cars?q={search_term_string}`,
+            'query-input': 'required name=search_term_string',
+          },
+        },
+        ...(homeSchemaCars.length > 0
+          ? [
+              {
+                '@type': 'ItemList',
+                name: 'Featured & Latest Pre-Owned Cars at M/S Mahaveer Motors',
+                itemListElement: homeSchemaCars.map((c, idx) => ({
+                  '@type': 'ListItem',
+                  position: idx + 1,
+                  name: c.name,
+                  url: buildAbsoluteUrl(`/cars/${encodeURIComponent(c.slug || c.id)}`),
+                })),
+              },
+            ]
+          : []),
+      ],
+    },
+  });
 
   // Top 10 popular brands matching reference showcase (prioritize brands with live stock)
   const popularBrands = [...(brandsWithCounts.length ? brandsWithCounts : metadata.brands || [])]
@@ -704,8 +749,12 @@ export function HomePage() {
                   <Link to={`/cars/${encodeURIComponent(heroCar.slug || heroCar.id)}`}>
                     <CarImageFrame
                       src={heroCar.primaryImage?.url}
-                      alt={heroCar.name}
+                      alt={[heroCar.manufacturingYear, heroCar.name, 'at M/S Mahaveer Motors Bhubaneswar'].filter(Boolean).join(' ')}
+                      width={heroCar.primaryImage?.width || 800}
+                      height={heroCar.primaryImage?.height || 500}
                       loading="eager"
+                      fetchPriority="high"
+                      optimizeWidth={1200}
                       darkPlaceholder
                       className="w-full aspect-[16/10] rounded-2xl border border-white/10"
                     />

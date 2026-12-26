@@ -25,6 +25,7 @@ import { useCompare } from '../context/CompareContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
 import { formatINR, formatKm, formatShortDate } from '../utils/formatters.js';
 import { getSafeWhatsappUrl } from '../utils/security.js';
+import { buildAbsoluteUrl, buildBreadcrumbSchema, useSeo } from '../utils/seo.js';
 
 export function CarDetailPage() {
   const { carIdOrSlug } = useParams();
@@ -161,6 +162,86 @@ export function CarDetailPage() {
   const saved = car ? isSaved(car.id) : false;
   const compared = car ? isCompared(car.id) : false;
 
+  const carYearPrefix =
+    car?.manufacturingYear && !String(car?.name || '').startsWith(String(car.manufacturingYear))
+      ? `${car.manufacturingYear} `
+      : '';
+  const carFullTitle = car
+    ? `${carYearPrefix}${car.name}${car.variant ? ` ${car.variant}` : ''}`
+    : '';
+  const carCanonicalPath = car?.slug
+    ? `/cars/${encodeURIComponent(car.slug)}`
+    : carIdOrSlug
+      ? `/cars/${encodeURIComponent(carIdOrSlug)}`
+      : '/cars';
+  const carPriceLabel = car ? formatINR(car.sellingPrice) : '';
+  const carKmLabel = car ? formatKm(car.kilometersDriven) : '';
+  const carGalleryUrls = (car?.images || []).map((img) => img?.url).filter(Boolean);
+  const carOgImage = car?.primaryImage?.url || carGalleryUrls[0] || null;
+
+  const carSeoTitle = car
+    ? `${carFullTitle} for Sale in Bhubaneswar | M/S Mahaveer Motors`
+    : !loading && (error || !car)
+      ? 'Vehicle Unavailable | M/S Mahaveer Motors'
+      : 'Vehicle Details | M/S Mahaveer Motors';
+
+  const carSeoDescription = car
+    ? `${carFullTitle} (${[carKmLabel, car.fuelType?.name, car.transmission?.name].filter(Boolean).join(', ')}) priced at ${carPriceLabel} at M/S Mahaveer Motors, Pandara, Bhubaneswar.`
+    : 'Inspect verified specifications, pricing, and direct WhatsApp enquiry details at M/S Mahaveer Motors, Bhubaneswar.';
+
+  useSeo({
+    title: carSeoTitle,
+    description: carSeoDescription,
+    canonicalPath: !loading && (error || !car) ? null : carCanonicalPath,
+    robots: !loading && (error || !car) ? 'noindex, nofollow' : 'index, follow',
+    ogType: car ? 'product' : 'website',
+    ogImage: carOgImage,
+    ogImageAlt: car ? `${carFullTitle} — M/S Mahaveer Motors` : undefined,
+    jsonLd: car
+      ? {
+          '@context': 'https://schema.org',
+          '@graph': [
+            buildBreadcrumbSchema([
+              { name: 'Home', url: buildAbsoluteUrl('/') },
+              { name: 'Buy Cars', url: buildAbsoluteUrl('/cars') },
+              { name: carFullTitle, url: buildAbsoluteUrl(carCanonicalPath) },
+            ]),
+            {
+              '@type': ['Vehicle', 'Product'],
+              name: carFullTitle,
+              description: carSeoDescription,
+              url: buildAbsoluteUrl(carCanonicalPath),
+              image: carGalleryUrls.length > 0 ? carGalleryUrls : carOgImage ? [carOgImage] : undefined,
+              brand: car.brand?.name ? { '@type': 'Brand', name: car.brand.name } : undefined,
+              model: car.model || undefined,
+              vehicleModelDate: car.manufacturingYear ? String(car.manufacturingYear) : undefined,
+              fuelType: car.fuelType?.name || undefined,
+              vehicleTransmission: car.transmission?.name || undefined,
+              color: car.color || undefined,
+              numberOfPreviousOwners: car.ownershipCount ?? undefined,
+              mileageFromOdometer: {
+                '@type': 'QuantitativeValue',
+                value: Number(car.kilometersDriven),
+                unitCode: 'KMT',
+              },
+              offers: {
+                '@type': 'Offer',
+                url: buildAbsoluteUrl(carCanonicalPath),
+                priceCurrency: 'INR',
+                price: Number(car.sellingPrice),
+                itemCondition: 'https://schema.org/UsedCondition',
+                availability: isSold ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+                seller: {
+                  '@type': 'AutoDealer',
+                  name: 'M/S MAHAVEER MOTORS',
+                },
+              },
+            },
+          ],
+        }
+      : null,
+  });
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <Navbar />
@@ -220,8 +301,12 @@ export function CarDetailPage() {
                     >
                       <CarImageFrame
                         src={selectedImageUrl || car.primaryImage?.url}
-                        alt={car.name}
+                        alt={carFullTitle || car.name}
+                        width={gallery[selectedIndex]?.width || car.primaryImage?.width || 1200}
+                        height={gallery[selectedIndex]?.height || car.primaryImage?.height || 750}
                         loading="eager"
+                        fetchPriority="high"
+                        optimizeWidth={1280}
                         className="w-full aspect-[16/10] rounded-2xl"
                       />
                     </button>
@@ -279,7 +364,14 @@ export function CarDetailPage() {
                               : 'border-slate-200 hover:border-slate-300'
                           }`}
                         >
-                          <CarImageFrame src={img.url} alt="" className="w-full h-14 sm:h-16" />
+                          <CarImageFrame
+                            src={img.url}
+                            alt={`${carFullTitle || car.name} photo ${idx + 1}`}
+                            width={img.width || 320}
+                            height={img.height || 200}
+                            optimizeWidth={320}
+                            className="w-full h-14 sm:h-16"
+                          />
                         </button>
                       ))}
                     </div>

@@ -30,7 +30,10 @@ export function HomeCarCard({ car, compact = false, matchPercentage = null, matc
         <Link to={detailPath} className="block w-full h-full">
           <CarImageFrame
             src={car.primaryImage?.url}
-            alt={car.name}
+            alt={[car.manufacturingYear, car.name, 'in Bhubaneswar'].filter(Boolean).join(' ')}
+            width={car.primaryImage?.width || 800}
+            height={car.primaryImage?.height || 500}
+            optimizeWidth={720}
             className="w-full h-full"
             imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />

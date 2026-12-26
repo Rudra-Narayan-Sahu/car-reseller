@@ -6,10 +6,33 @@ import { Footer } from '../components/Footer.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { SocialLinks } from '../components/SocialLinks.jsx';
 import { getCommonWhatsappHref, SHOWROOM_INFO } from '../config/showroom.js';
+import { buildAbsoluteUrl, buildBreadcrumbSchema, buildLocalBusinessSchema, useSeo } from '../utils/seo.js';
 
 export function AboutPage() {
   const [mapLoaded, setMapLoaded] = useState(false);
   const whatsappHref = getCommonWhatsappHref();
+
+  useSeo({
+    title: 'About M/S Mahaveer Motors | Used Car Showroom in Pandara, Bhubaneswar',
+    description:
+      'Visit M/S Mahaveer Motors led by Proprietor Jilu Prusty at New Cuttack Puri Bypass, Pandara, Bhubaneswar for certified used car sale & purchase, re-finance, and Car Spa.',
+    canonicalPath: '/about',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildBreadcrumbSchema([
+          { name: 'Home', url: buildAbsoluteUrl('/') },
+          { name: 'About Us', url: buildAbsoluteUrl('/about') },
+        ]),
+        {
+          '@type': 'AboutPage',
+          name: 'About M/S Mahaveer Motors',
+          url: buildAbsoluteUrl('/about'),
+        },
+        buildLocalBusinessSchema(),
+      ],
+    },
+  });
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
@@ -39,7 +62,11 @@ export function AboutPage() {
               <img
                 src={mahaveerAboutCard}
                 alt="M/S Mahaveer Motors Showroom - Jilu Prusty Proprietor, Pandara Bhubaneswar"
+                width="1024"
+                height="624"
                 loading="eager"
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-auto block"
               />
             </div>

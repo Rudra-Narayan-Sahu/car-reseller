@@ -1,8 +1,29 @@
-import { Lock, ShieldCheck } from 'lucide-react';
 import { Footer } from '../components/Footer.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { buildAbsoluteUrl, buildBreadcrumbSchema, useSeo } from '../utils/seo.js';
 
 export function PrivacyPage() {
+  useSeo({
+    title: 'Privacy & Storefront Security | M/S Mahaveer Motors',
+    description:
+      'How M/S Mahaveer Motors protects customer inquiry privacy with mobile number masking, local wishlist storage, and zero forced buyer logins.',
+    canonicalPath: '/privacy',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildBreadcrumbSchema([
+          { name: 'Home', url: buildAbsoluteUrl('/') },
+          { name: 'Trust & Privacy', url: buildAbsoluteUrl('/privacy') },
+        ]),
+        {
+          '@type': 'WebPage',
+          name: 'Privacy & Data Protection — M/S Mahaveer Motors',
+          url: buildAbsoluteUrl('/privacy'),
+        },
+      ],
+    },
+  });
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <Navbar />

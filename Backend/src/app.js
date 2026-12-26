@@ -21,6 +21,7 @@ import { adminInquiriesRouter as defaultAdminInquiriesRouter } from './modules/i
 import { publicInquiriesRouter as defaultPublicInquiriesRouter } from './modules/inquiries/inquiries.public.routes.js';
 import { adminMediaRouter as defaultAdminMediaRouter } from './modules/media/media.routes.js';
 import { recommendationRouter as defaultRecommendationRouter } from './modules/recommendations/recommendation.routes.js';
+import { seoRouter as defaultSeoRouter } from './modules/seo/seo.routes.js';
 import { adminShowroomQueriesRouter as defaultAdminShowroomQueriesRouter } from './modules/showroomQueries/showroomQueries.admin.routes.js';
 import { publicShowroomQueriesRouter as defaultPublicShowroomQueriesRouter } from './modules/showroomQueries/showroomQueries.public.routes.js';
 
@@ -38,6 +39,7 @@ export function createApp({
   recommendationRouter = defaultRecommendationRouter,
   publicInquiriesRouter = defaultPublicInquiriesRouter,
   publicShowroomQueriesRouter = defaultPublicShowroomQueriesRouter,
+  seoRouter = defaultSeoRouter,
   enableApiDocs = !env.IS_PRODUCTION || env.ENABLE_API_DOCS,
 } = {}) {
   const app = express();
@@ -74,8 +76,9 @@ export function createApp({
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
   app.use(cookieParser());
 
-  // Health probes (not rate-limited)
+  // Health & SEO probes (not rate-limited under /api/v1)
   app.use('/health', healthRouter);
+  app.use('/', seoRouter);
 
   app.get('/', (_req, res) => {
     res.json({

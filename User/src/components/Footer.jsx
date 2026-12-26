@@ -8,6 +8,7 @@ export function Footer() {
 
   return (
     <footer className="bg-[#06183D] text-slate-300 border-t border-slate-800 mt-auto">
+      <h2 className="sr-only">Showroom Footer Navigation</h2>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <div className="flex flex-col gap-3">
           <Link to="/" className="inline-flex items-center gap-2.5">

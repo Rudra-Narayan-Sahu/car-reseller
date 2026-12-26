@@ -236,6 +236,16 @@ export const carsRepository = {
       .whereNull('deleted_at');
   },
 
+  async findPublishedCarsForSitemap(executor = db) {
+    return executor('cars')
+      .select('id', 'slug', 'updated_at', 'published_at', 'availability_status')
+      .where('publication_status', 'PUBLISHED')
+      .andWhere('availability_status', 'AVAILABLE')
+      .whereNull('deleted_at')
+      .orderBy('updated_at', 'desc')
+      .orderBy('id', 'desc');
+  },
+
   async findByIdForUpdate(trx, carId) {
     return trx('cars').where({ id: carId }).forUpdate().first();
   },

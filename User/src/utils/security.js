@@ -29,6 +29,35 @@ export function getSafeImageUrl(rawUrl) {
 }
 
 /**
+ * Applies non-destructive Cloudinary automatic format (WebP/AVIF) & quality compression
+ * when serving uploaded vehicle images, preserving original URLs for non-Cloudinary sources.
+ */
+export function getOptimizedImageUrl(rawUrl, { width = 900 } = {}) {
+  const safe = getSafeImageUrl(rawUrl);
+  if (!safe) return null;
+
+  try {
+    const parsed = new URL(safe);
+    if (parsed.hostname === 'res.cloudinary.com') {
+      const marker = '/image/upload/';
+      const idx = parsed.pathname.indexOf(marker);
+      if (idx !== -1) {
+        const rest = parsed.pathname.slice(idx + marker.length);
+        if (/^(?:v\d+\/|autoza\/)/.test(rest)) {
+          const widthClause = Number.isFinite(Number(width)) && Number(width) > 0 ? `,c_limit,w_${Math.round(Number(width))}` : '';
+          parsed.pathname = `${parsed.pathname.slice(0, idx + marker.length)}f_auto,q_auto${widthClause}/${rest}`;
+          return parsed.toString();
+        }
+      }
+    }
+  } catch {
+    return safe;
+  }
+
+  return safe;
+}
+
+/**
  * Validates backend-returned WhatsApp deep links strictly against https://wa.me/.
  */
 export function getSafeWhatsappUrl(rawUrl) {

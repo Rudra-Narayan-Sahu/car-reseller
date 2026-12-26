@@ -1,6 +1,6 @@
 import { Car } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { getSafeImageUrl } from '../utils/security.js';
+import { getOptimizedImageUrl } from '../utils/security.js';
 
 /**
  * Renders ONLY verified car image URLs returned by the Autoza API.
@@ -13,9 +13,13 @@ export function CarImageFrame({
   className = '',
   imgClassName = 'w-full h-full object-cover',
   loading = 'lazy',
+  fetchPriority = undefined,
+  width = 800,
+  height = 500,
+  optimizeWidth = 900,
   darkPlaceholder = false,
 }) {
-  const safeSrc = getSafeImageUrl(src);
+  const safeSrc = getOptimizedImageUrl(src, { width: optimizeWidth });
   const imgRef = useRef(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -53,7 +57,11 @@ export function CarImageFrame({
         ref={imgRef}
         src={safeSrc}
         alt={alt}
+        width={width || 800}
+        height={height || 500}
         loading={loading}
+        decoding={loading === 'eager' ? 'sync' : 'async'}
+        fetchPriority={fetchPriority || (loading === 'eager' ? 'high' : undefined)}
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}

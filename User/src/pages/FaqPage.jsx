@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Footer } from '../components/Footer.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { getCommonWhatsappHref, SHOWROOM_INFO } from '../config/showroom.js';
+import { buildAbsoluteUrl, buildBreadcrumbSchema, useSeo } from '../utils/seo.js';
 
 const FAQ_ITEMS = [
   {
@@ -55,6 +56,33 @@ export function FaqPage() {
   const whatsappHref = getCommonWhatsappHref(
     'Namaste M/S Mahaveer Motors! I have a question about your pre-owned cars and showroom services.'
   );
+
+  useSeo({
+    title: 'FAQ — Buying, Re-Finance & Car Spa | M/S Mahaveer Motors Bhubaneswar',
+    description:
+      'Common answers about 200-point vehicle inspections, used car re-finance, selling or exchanging your car, RTO RC transfer, and Car Spa services in Bhubaneswar.',
+    canonicalPath: '/faq',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildBreadcrumbSchema([
+          { name: 'Home', url: buildAbsoluteUrl('/') },
+          { name: 'FAQ', url: buildAbsoluteUrl('/faq') },
+        ]),
+        {
+          '@type': 'FAQPage',
+          mainEntity: FAQ_ITEMS.map((item) => ({
+            '@type': 'Question',
+            name: item.question,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: item.answer,
+            },
+          })),
+        },
+      ],
+    },
+  });
 
   function toggleItem(id) {
     setOpenId((prev) => (prev === id ? null : id));
