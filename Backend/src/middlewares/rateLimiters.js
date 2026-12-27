@@ -201,11 +201,11 @@ export function createTokenBucketLimiter({
   };
 }
 
-// Minimal unauthenticated public API token bucket: 30 burst, steady 0.5 req/sec (30/min)
+// Public API token bucket tuned for shared proxy/NAT egress: 120 burst, steady 2 req/sec (120/min)
 export const publicApiLimiter = createTokenBucketLimiter({
   prefix: 'public',
-  capacity: 30,
-  refillPerSec: 0.5,
+  capacity: 120,
+  refillPerSec: 2,
   skipIf: (req) => req.path.startsWith('/admin'),
   message: 'Too many requests from this IP, please try again shortly.',
 });

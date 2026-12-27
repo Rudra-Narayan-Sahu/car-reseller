@@ -107,7 +107,8 @@ export default async function handler(req, res) {
   const rawProxyPath = incomingUrl.searchParams.get('__proxyPath') || incomingUrl.pathname;
   incomingUrl.searchParams.delete('__proxyPath');
 
-  const proxyPath = String(rawProxyPath || '').trim();
+  const rawPathStr = String(rawProxyPath || '').trim();
+  const proxyPath = rawPathStr.length > 1 ? rawPathStr.replace(/\/+$/, '') : rawPathStr;
   if (!isAllowedAdminProxyPath(proxyPath)) {
     return res.status(404).json({
       success: false,
@@ -143,7 +144,7 @@ export default async function handler(req, res) {
       headers: copyAdminRequestHeaders(req),
       body: bodyBuffer,
       redirect: 'manual',
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(50000),
     });
 
     const passthroughHeaders = [
