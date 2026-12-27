@@ -42,19 +42,71 @@ export const adminApi = {
     apiRequest(`/admin/cars/${carId}/discount`, { method: 'DELETE', auth: true }),
   archiveCar: (carId) => apiRequest(`/admin/cars/${carId}`, { method: 'DELETE', auth: true }),
 
-  uploadCarImages: (carId, files, setPrimaryIndex = undefined) => {
-    const formData = new FormData();
-    for (const file of files) {
-      formData.append('images', file);
+  uploadCarImages: async (carId, files, setPrimaryIndex = undefined) => {
+    const MAX_PROXY_BATCH_BYTES = 3.5 * 1024 * 1024;
+    const fileList = Array.from(files || []);
+    const totalBytes = fileList.reduce((sum, f) => sum + (Number(f?.size) || 0), 0);
+
+    if (fileList.length <= 1 || totalBytes <= MAX_PROXY_BATCH_BYTES) {
+      const formData = new FormData();
+      for (const file of fileList) {
+        formData.append('images', file);
+      }
+      if (setPrimaryIndex !== undefined && setPrimaryIndex !== null) {
+        formData.append('set_primary_index', String(setPrimaryIndex));
+      }
+      return apiRequest(`/admin/cars/${carId}/images`, {
+        method: 'POST',
+        body: formData,
+        auth: true,
+      });
     }
-    if (setPrimaryIndex !== undefined && setPrimaryIndex !== null) {
-      formData.append('set_primary_index', String(setPrimaryIndex));
+
+    // Group files into <= 3.5 MB chunks so batch uploads pass cleanly under Vercel's 4.5 MB limit
+    const uploadedData = [];
+    let batch = [];
+    let batchBytes = 0;
+    let batchStartIdx = 0;
+
+    async function flushBatch(currentBatch, startIdx) {
+      if (currentBatch.length === 0) return;
+      const formData = new FormData();
+      for (const file of currentBatch) {
+        formData.append('images', file);
+      }
+      if (
+        setPrimaryIndex !== undefined &&
+        setPrimaryIndex !== null &&
+        setPrimaryIndex >= startIdx &&
+        setPrimaryIndex < startIdx + currentBatch.length
+      ) {
+        formData.append('set_primary_index', String(setPrimaryIndex - startIdx));
+      }
+      const res = await apiRequest(`/admin/cars/${carId}/images`, {
+        method: 'POST',
+        body: formData,
+        auth: true,
+      });
+      if (Array.isArray(res?.data)) {
+        uploadedData.push(...res.data);
+      }
     }
-    return apiRequest(`/admin/cars/${carId}/images`, {
-      method: 'POST',
-      body: formData,
-      auth: true,
-    });
+
+    for (let i = 0; i < fileList.length; i += 1) {
+      const file = fileList[i];
+      const fileSize = Number(file?.size) || 0;
+      if (batch.length > 0 && batchBytes + fileSize > MAX_PROXY_BATCH_BYTES) {
+        await flushBatch(batch, batchStartIdx);
+        batch = [];
+        batchBytes = 0;
+        batchStartIdx = i;
+      }
+      batch.push(file);
+      batchBytes += fileSize;
+    }
+
+    await flushBatch(batch, batchStartIdx);
+    return { success: true, data: uploadedData };
   },
 
   setPrimaryImage: (carId, imageId) =>
