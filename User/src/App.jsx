@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { CompareTrayModal } from './components/CompareTrayModal.jsx';
-import { CookieConsentCard } from './components/CookieConsentCard.jsx';
 import { FloatingWhatsappButton } from './components/FloatingWhatsappButton.jsx';
 import { CompareProvider } from './context/CompareContext.jsx';
 import { WishlistProvider } from './context/WishlistContext.jsx';
@@ -51,7 +50,6 @@ export function App() {
             </Routes>
           </Suspense>
           <CompareTrayModal />
-          <CookieConsentCard />
           <FloatingWhatsappButton />
         </BrowserRouter>
       </CompareProvider>

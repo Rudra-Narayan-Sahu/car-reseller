@@ -5,18 +5,7 @@ import { Link } from 'react-router-dom';
 import { formatINR, formatKm } from '../utils/formatters.js';
 import { CarImageFrame } from './CarImageFrame.jsx';
 
-const COOKIE_CONSENT_STORAGE_KEY = 'mahaveer_cookie_consent_v1';
 const SPOTLIGHT_DISMISSED_KEY = 'mahaveer_spotlight_popup_dismissed_v1';
-
-function hasCookieDecision() {
-  if (typeof window === 'undefined') return true;
-  try {
-    const val = window.localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY);
-    return val === 'accepted' || val === 'declined';
-  } catch {
-    return true;
-  }
-}
 
 function getDismissedSignature() {
   if (typeof window === 'undefined') return '';
@@ -43,7 +32,6 @@ function parseTimestamp(iso) {
 }
 
 export function VehicleSpotlightPopup({ latestCars = [], discountedCars = [], loading = false }) {
-  const [cookieDone, setCookieDone] = useState(hasCookieDecision);
   const [dismissedSig, setDismissedSig] = useState(getDismissedSignature);
   const [open, setOpen] = useState(false);
 
@@ -95,14 +83,7 @@ export function VehicleSpotlightPopup({ latestCars = [], discountedCars = [], lo
   }, [latestCars, discountedCars]);
 
   useEffect(() => {
-    if (cookieDone) return undefined;
-    const onResolved = () => setCookieDone(true);
-    window.addEventListener('mahaveer-cookie-consent-resolved', onResolved);
-    return () => window.removeEventListener('mahaveer-cookie-consent-resolved', onResolved);
-  }, [cookieDone]);
-
-  useEffect(() => {
-    if (loading || !cookieDone || !candidate) {
+    if (loading || !candidate) {
       setOpen(false);
       return undefined;
     }
@@ -114,7 +95,7 @@ export function VehicleSpotlightPopup({ latestCars = [], discountedCars = [], lo
 
     const timer = window.setTimeout(() => setOpen(true), 350);
     return () => window.clearTimeout(timer);
-  }, [loading, cookieDone, candidate, dismissedSig]);
+  }, [loading, candidate, dismissedSig]);
 
   useEffect(() => {
     if (!open) return undefined;
