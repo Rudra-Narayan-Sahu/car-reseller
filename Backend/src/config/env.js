@@ -66,7 +66,7 @@ function buildRawEnvInput(source = process.env) {
     CLOUDINARY_API_SECRET: source.CLOUDINARY_API_SECRET || source.CLOUDINARY_API || parsedCloudinary?.apiSecret || '',
 
     ENABLE_API_DOCS: source.ENABLE_API_DOCS ?? 'false',
-    PUBLIC_SITE_URL: source.PUBLIC_SITE_URL || 'https://car-reseller-gamma.vercel.app',
+    PUBLIC_SITE_URL: source.PUBLIC_SITE_URL || 'https://www.mahaveermotorspandrabbsr.com',
     WHATSAPP_BUSINESS_PHONE: source.WHATSAPP_BUSINESS_PHONE || '',
   };
 }
@@ -115,7 +115,7 @@ const envSchema = z
       .trim()
       .url()
       .optional()
-      .default('https://car-reseller-gamma.vercel.app')
+      .default('https://www.mahaveermotorspandrabbsr.com')
       .transform((val) => val.replace(/\/+$/, '')),
     WHATSAPP_BUSINESS_PHONE: z
       .string()

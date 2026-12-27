@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { SHOWROOM_INFO } from '../config/showroom.js';
 
-const DEFAULT_PRODUCTION_ORIGIN = 'https://car-reseller-gamma.vercel.app';
+const DEFAULT_PRODUCTION_ORIGIN = 'https://www.mahaveermotorspandrabbsr.com';
 
 export function getPublicSiteOrigin() {
   const configured = import.meta.env?.VITE_SITE_URL;

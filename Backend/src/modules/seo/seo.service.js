@@ -195,7 +195,7 @@ export function createSeoService({
   cache = defaultCacheManager,
   siteUrl = env.PUBLIC_SITE_URL,
 } = {}) {
-  const normalizedSiteUrl = String(siteUrl || 'https://car-reseller-gamma.vercel.app').replace(/\/+$/, '');
+  const normalizedSiteUrl = String(siteUrl || 'https://www.mahaveermotorspandrabbsr.com').replace(/\/+$/, '');
 
   return {
     async getSitemapXml() {

@@ -111,7 +111,7 @@ function createSeoTestHarness() {
     carsRepo,
     publicCarsSvc,
     cache,
-    siteUrl: 'https://car-reseller-gamma.vercel.app',
+    siteUrl: 'https://www.mahaveermotorspandrabbsr.com',
   });
 
   const app = createApp({
@@ -128,11 +128,11 @@ describe('Technical SEO Endpoints (sitemap.xml, robots.txt, /seo/render)', () =>
     const first = await request(app).get('/sitemap.xml').expect(200);
     expect(first.headers['content-type']).toMatch(/application\/xml/);
     expect(first.text).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
-    expect(first.text).toContain('<loc>https://car-reseller-gamma.vercel.app/</loc>');
-    expect(first.text).toContain('<loc>https://car-reseller-gamma.vercel.app/cars</loc>');
-    expect(first.text).toContain('<loc>https://car-reseller-gamma.vercel.app/faq</loc>');
+    expect(first.text).toContain('<loc>https://www.mahaveermotorspandrabbsr.com/</loc>');
+    expect(first.text).toContain('<loc>https://www.mahaveermotorspandrabbsr.com/cars</loc>');
+    expect(first.text).toContain('<loc>https://www.mahaveermotorspandrabbsr.com/faq</loc>');
     expect(first.text).toContain(
-      '<loc>https://car-reseller-gamma.vercel.app/cars/2023-hyundai-creta-sx-abc123</loc>'
+      '<loc>https://www.mahaveermotorspandrabbsr.com/cars/2023-hyundai-creta-sx-abc123</loc>'
     );
     expect(getDbSitemapCalls()).toBe(1);
 
@@ -155,7 +155,7 @@ describe('Technical SEO Endpoints (sitemap.xml, robots.txt, /seo/render)', () =>
     const carRes = await request(app).get('/seo/render?path=/cars/101').expect(200);
     expect(carRes.headers['content-type']).toMatch(/text\/html/);
     expect(carRes.text).toContain(
-      '<link rel="canonical" href="https://car-reseller-gamma.vercel.app/cars/2023-hyundai-creta-sx-abc123" />'
+      '<link rel="canonical" href="https://www.mahaveermotorspandrabbsr.com/cars/2023-hyundai-creta-sx-abc123" />'
     );
     expect(carRes.text).toContain(
       '<meta property="og:image" content="https://res.cloudinary.com/demo/image/upload/v1/autoza/cars/101/front.jpg" />'
