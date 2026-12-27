@@ -180,14 +180,14 @@ export function CarDetailPage() {
   const carOgImage = car?.primaryImage?.url || carGalleryUrls[0] || null;
 
   const carSeoTitle = car
-    ? `${carFullTitle} for Sale in Bhubaneswar | M/S Mahaveer Motors`
+    ? `${carFullTitle} — Second Hand & Pre-Owned Car in Bhubaneswar | M/S Mahaveer Motors`
     : !loading && (error || !car)
       ? 'Vehicle Unavailable | M/S Mahaveer Motors'
       : 'Vehicle Details | M/S Mahaveer Motors';
 
   const carSeoDescription = car
-    ? `${carFullTitle} (${[carKmLabel, car.fuelType?.name, car.transmission?.name].filter(Boolean).join(', ')}) priced at ${carPriceLabel} at M/S Mahaveer Motors, Pandara, Bhubaneswar.`
-    : 'Inspect verified specifications, pricing, and direct WhatsApp enquiry details at M/S Mahaveer Motors, Bhubaneswar.';
+    ? `${carFullTitle} (${[carKmLabel, car.fuelType?.name, car.transmission?.name].filter(Boolean).join(', ')}) — certified pre-owned 2nd hand car deal at ${carPriceLabel} at M/S Mahaveer Motors showroom, Pandara (Pandra), Bhubaneswar, Odisha.`
+    : 'Inspect verified specifications, pricing, and direct WhatsApp enquiry details at M/S Mahaveer Motors, Pandara, Bhubaneswar, Odisha.';
 
   useSeo({
     title: carSeoTitle,

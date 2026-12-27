@@ -28,6 +28,12 @@ export function buildLocalBusinessSchema(siteOrigin = getPublicSiteOrigin()) {
     '@type': 'AutoDealer',
     '@id': `${siteOrigin}/#autodealer`,
     name: SHOWROOM_INFO.brandName,
+    alternateName: [
+      'Mahaveer Motors Pandra Bhubaneswar',
+      'Mahaveer Motors Preowned Car Showroom BBSR',
+    ],
+    description:
+      'Reliable pre-owned and 2nd hand car showroom in Pandara (Pandra), Bhubaneswar, Odisha, India to buy, sell & exchange affordable certified used cars with RC transfer, re-finance, and Car Spa.',
     url: siteOrigin,
     image: `${siteOrigin}/images/brand/mahaveer-card.jpg`,
     logo: `${siteOrigin}/images/brand/mm-logo.jpg`,
@@ -45,7 +51,7 @@ export function buildLocalBusinessSchema(siteOrigin = getPublicSiteOrigin()) {
       postalCode: '751010',
       addressCountry: 'IN',
     },
-    areaServed: ['Bhubaneswar', 'Cuttack', 'Odisha'],
+    areaServed: ['Bhubaneswar', 'Pandara', 'Pandra', 'BBSR', 'Cuttack', 'Odisha'],
     hasMap: SHOWROOM_INFO.mapUrl,
     sameAs: [SHOWROOM_INFO.socialLinks.instagram, SHOWROOM_INFO.socialLinks.facebook],
   };

@@ -13,9 +13,9 @@ export function AboutPage() {
   const whatsappHref = getCommonWhatsappHref();
 
   useSeo({
-    title: 'About M/S Mahaveer Motors | Used Car Showroom in Pandara, Bhubaneswar',
+    title: 'M/S Mahaveer Motors Pandara (Pandra), Bhubaneswar | Trusted Used Car Dealer',
     description:
-      'Visit M/S Mahaveer Motors led by Proprietor Jilu Prusty at New Cuttack Puri Bypass, Pandara, Bhubaneswar for certified used car sale & purchase, re-finance, and Car Spa.',
+      'M/S Mahaveer Motors in Pandara (Pandra), Bhubaneswar, Odisha, India — a reliable pre-owned car showroom and trusted second-hand car dealer led by Proprietor Jilu Prusty to buy, sell & exchange inspected cars with re-finance and Car Spa.',
     canonicalPath: '/about',
     jsonLd: {
       '@context': 'https://schema.org',
@@ -47,9 +47,10 @@ export function AboutPage() {
             Built Around Verified Specs, Real Photos &amp; Direct Concierge.
           </h1>
           <p className="font-merriweather text-sm text-slate-200 max-w-2xl leading-relaxed">
-            M/S MAHAVEER MOTORS (Old Car Sale &amp; Purchase • Pandara, Bhubaneswar) is a curated
-            pre-owned car marketplace where every vehicle displayed comes directly from live verified
-            inventory — with zero stock placeholder listings or forced buyer signups.
+            M/S MAHAVEER MOTORS (Pandara / Pandra, Bhubaneswar, Odisha, India) is a reliable
+            pre-owned and second-hand car showroom where buyers can buy, sell &amp; exchange
+            affordable certified vehicles directly from live verified inventory — with zero stock
+            placeholder listings or forced signups.
           </p>
         </div>
       </section>

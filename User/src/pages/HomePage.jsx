@@ -236,9 +236,9 @@ export function HomePage() {
   const siteOrigin = getPublicSiteOrigin();
   const homeSchemaCars = (featuredCars.length ? featuredCars : latestCars).slice(0, 8);
   useSeo({
-    title: 'M/S Mahaveer Motors | Certified Pre-Owned Cars in Bhubaneswar',
+    title: 'M/S Mahaveer Motors | Trusted Used & 2nd Hand Car Showroom in Bhubaneswar',
     description:
-      'Buy verified used cars in Pandara, Bhubaneswar at M/S Mahaveer Motors. 200-point inspected inventory, transparent INR pricing, RC transfer, re-finance, and Car Spa.',
+      'Looking for a reliable pre-owned car showroom in Pandara (Pandra), Bhubaneswar, Odisha? Buy, sell & exchange certified second hand cars and budget-friendly 2nd hand car deals at M/S Mahaveer Motors, BBSR.',
     canonicalPath: '/',
     ogImage: buildAbsoluteUrl('/images/brand/mahaveer-card.jpg'),
     jsonLd: {
@@ -435,12 +435,13 @@ export function HomePage() {
               </div>
 
               <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] tracking-tight text-white">
-                Drive Home Certified Pre-Owned Cars in Bhubaneswar
+                Certified Pre-Owned &amp; 2nd Hand Cars in Bhubaneswar (BBSR)
               </h1>
 
               <p className="text-sm sm:text-[15px] text-slate-200 max-w-2xl leading-relaxed">
-                Every vehicle undergoes a strict inspection, verified odometer check, guaranteed RC
-                transfer, instant re-finance guidance, and complimentary Car Spa finish.
+                Visit M/S Mahaveer Motors — Pandara (Pandra), Bhubaneswar&apos;s trusted second
+                hand car dealer to buy, sell &amp; exchange affordable pre-owned cars with
+                200-point inspection, odometer verification, RC transfer, and re-finance.
               </p>
 
               {/* Reverse-Engineered Interactive White Search / Valuation Card */}

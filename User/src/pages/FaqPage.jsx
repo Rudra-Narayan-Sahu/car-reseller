@@ -12,21 +12,21 @@ const FAQ_ITEMS = [
     question: 'How are pre-owned vehicles inspected at M/S Mahaveer Motors?',
     summary: 'Learn how our 200-point mechanical, odometer, and document verification protects every buyer.',
     answer:
-      'Every vehicle listed in M/S Mahaveer Motors goes through a 200-point physical, mechanical, electrical, and chassis check along with odometer verification and RC/service history review before going live on our catalog.',
+      'Every second-hand and certified pre-owned car listed at M/S Mahaveer Motors in Pandara (Pandra), Bhubaneswar goes through a 200-point physical, mechanical, electrical, and chassis check along with odometer verification and RC/service history review before going live.',
   },
   {
     id: 'refinance',
     question: 'Does M/S Mahaveer Motors offer car re-finance or EMI options?',
     summary: 'Explore easy used-car re-finance facilities, EMI calculations, and lender support at our showroom.',
     answer:
-      'Yes. We provide re-finance assistance on eligible pre-owned cars (with financing support up to 85% depending on borrower eligibility and model year). You can estimate monthly EMIs on any vehicle page and connect on WhatsApp for exact terms.',
+      'Yes. We provide re-finance assistance on budget-friendly second-hand and certified pre-owned cars across Bhubaneswar and Odisha (with financing support up to 85% depending on borrower eligibility and model year). Connect on WhatsApp for exact terms.',
   },
   {
     id: 'sell-exchange',
     question: 'Can I sell or exchange my existing car at M/S Mahaveer Motors?',
     summary: 'Understand our complete old car sale, purchase, and fair valuation process in Bhubaneswar.',
     answer:
-      'Yes. As a complete unit of old car sale and purchase in Pandara, Bhubaneswar, we inspect your car for fair valuation, instant purchase, or seamless upgrade exchange toward another certified vehicle in our inventory.',
+      'Yes. As a trusted used car dealer in Pandara (Pandra), Bhubaneswar, Odisha, we help customers buy, sell, or exchange second-hand cars with transparent physical inspection, fair valuation, or upgrade exchange toward another certified vehicle in our showroom.',
   },
   {
     id: 'rc-paperwork',
@@ -58,9 +58,9 @@ export function FaqPage() {
   );
 
   useSeo({
-    title: 'FAQ — Buying, Re-Finance & Car Spa | M/S Mahaveer Motors Bhubaneswar',
+    title: 'FAQ — Buy, Sell & Exchange Used Cars in Bhubaneswar | M/S Mahaveer Motors',
     description:
-      'Common answers about 200-point vehicle inspections, used car re-finance, selling or exchanging your car, RTO RC transfer, and Car Spa services in Bhubaneswar.',
+      'Common answers on buying, selling, and exchanging certified pre-owned and budget-friendly second-hand cars, re-finance, RTO RC transfer, and Car Spa at M/S Mahaveer Motors in Pandara (Pandra), Bhubaneswar, Odisha.',
     canonicalPath: '/faq',
     jsonLd: {
       '@context': 'https://schema.org',

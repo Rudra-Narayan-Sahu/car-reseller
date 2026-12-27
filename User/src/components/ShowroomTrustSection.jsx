@@ -21,14 +21,14 @@ export function ShowroomTrustSection({ totalAvailable = 0, brandsCount = 0, load
           </span>
 
           <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B2559] leading-tight tracking-tight">
-            Trusted Pre-Owned Car Hub at Pandara, Bhubaneswar
+            Reliable Pre-Owned &amp; 2nd Hand Car Showroom in Pandara, Bhubaneswar
           </h2>
 
           <p className="text-sm text-slate-600 leading-relaxed">
-            Led by Proprietor {SHOWROOM_INFO.proprietor}, M/S Mahaveer Motors is Bhubaneswar&apos;s
-            premier destination for certified old car sale &amp; purchase, rapid re-finance
-            approvals, and precision Car Spa detailing. Every vehicle goes through thorough
-            inspection, verified odometer checks, and transparent RC transfer support.
+            Led by Proprietor {SHOWROOM_INFO.proprietor}, M/S Mahaveer Motors is a trusted
+            second-hand and used car dealer in Bhubaneswar, Odisha (Pandara / Pandra) — helping
+            customers buy, sell, and exchange budget-friendly certified cars with rapid re-finance
+            approvals, 200-point inspection, verified odometer checks, and RC transfer support.
           </p>
 
           {/* 2x2 Sticker-Free Highlights */}
