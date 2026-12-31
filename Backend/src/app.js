@@ -1,4 +1,3 @@
-import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
@@ -6,7 +5,9 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { mountOpenApiDocs } from './docs/openapi.js';
 import { AuthorizationError } from './errors/AppError.js';
+import { noStoreAdminCache } from './middlewares/cacheControl.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import { createHttpCompressionMiddleware } from './middlewares/httpCompression.js';
 import { adminApiLimiter, publicApiLimiter } from './middlewares/rateLimiters.js';
 import { requestContext } from './middlewares/requestContext.js';
 import { adminsRouter as defaultAdminsRouter } from './modules/auth/admins.routes.js';
@@ -15,6 +16,7 @@ import { adminCarsRouter as defaultAdminCarsRouter } from './modules/cars/cars.a
 import { publicCarsRouter as defaultPublicCarsRouter } from './modules/cars/cars.public.routes.js';
 import { catalogRouter as defaultCatalogRouter } from './modules/catalog/catalog.routes.js';
 import { adminDashboardRouter as defaultAdminDashboardRouter } from './modules/dashboard/dashboard.routes.js';
+import { homeRouter as defaultHomeRouter } from './modules/home/home.routes.js';
 import { adminLogsRouter as defaultAdminLogsRouter } from './modules/audit/audit.admin.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { adminInquiriesRouter as defaultAdminInquiriesRouter } from './modules/inquiries/inquiries.admin.routes.js';
@@ -36,6 +38,7 @@ export function createApp({
   adminShowroomQueriesRouter = defaultAdminShowroomQueriesRouter,
   publicCarsRouter = defaultPublicCarsRouter,
   catalogRouter = defaultCatalogRouter,
+  homeRouter = defaultHomeRouter,
   recommendationRouter = defaultRecommendationRouter,
   publicInquiriesRouter = defaultPublicInquiriesRouter,
   publicShowroomQueriesRouter = defaultPublicShowroomQueriesRouter,
@@ -47,9 +50,9 @@ export function createApp({
   app.set('trust proxy', env.TRUST_PROXY);
   app.disable('x-powered-by');
 
-  // Security headers & compression
+  // Security headers & Brotli/Gzip response compression
   app.use(helmet());
-  app.use(compression());
+  app.use(createHttpCompressionMiddleware());
 
   // Strict origin-checked CORS for React public & admin frontends
   app.use(
@@ -63,8 +66,8 @@ export function createApp({
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-Requested-With'],
-      exposedHeaders: ['X-Request-Id'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'If-None-Match', 'X-Request-Id', 'X-Requested-With'],
+      exposedHeaders: ['ETag', 'Cache-Control', 'X-Request-Id'],
     })
   );
 
@@ -113,13 +116,14 @@ export function createApp({
     mountOpenApiDocs(app);
   }
 
+  app.use('/api/v1/home', homeRouter);
   app.use('/api/v1/cars', publicCarsRouter);
   app.use('/api/v1/recommendations', recommendationRouter);
   app.use('/api/v1/inquiries', publicInquiriesRouter);
   app.use('/api/v1/showroom-queries', publicShowroomQueriesRouter);
   app.use('/api/v1', catalogRouter);
 
-  app.use('/api/v1/admin', adminApiLimiter);
+  app.use('/api/v1/admin', noStoreAdminCache, adminApiLimiter);
   app.use('/api/v1/admin/auth', authRouter);
   app.use('/api/v1/admin/admins', adminsRouter);
   app.use('/api/v1/admin/dashboard', adminDashboardRouter);

@@ -20,7 +20,10 @@ export function createMediaService({
 } = {}) {
   return {
     async uploadCarImages({ carId, files, setPrimaryIndex, adminId, ipAddress, requestId }) {
-      const car = await carsRepo.findAdminCarById(db, carId);
+      const [car, existingCount] = await Promise.all([
+        carsRepo.findAdminCarById(db, carId, { skipImages: true }),
+        mediaRepo.countImagesByCarId(db, carId),
+      ]);
       if (!car || car.deleted_at) {
         throw new NotFoundError('Car not found');
       }
@@ -29,26 +32,35 @@ export function createMediaService({
         throw new ValidationError('set_primary_index exceeds uploaded image count');
       }
 
-      const existingCount = await mediaRepo.countImagesByCarId(db, carId);
       if (existingCount + files.length > MAX_IMAGES_PER_CAR) {
         throw new ValidationError(
           `A car can have at most ${MAX_IMAGES_PER_CAR} images (currently ${existingCount})`
         );
       }
 
-      const uploadedAssets = [];
-      try {
-        for (const file of files) {
+      const UPLOAD_CONCURRENCY = 3;
+      const uploadedSlots = new Array(files.length);
+      let nextIdx = 0;
+
+      const workers = Array.from({ length: Math.min(UPLOAD_CONCURRENCY, files.length) }, async () => {
+        while (true) {
+          const idx = nextIdx++;
+          if (idx >= files.length) break;
           const uploaded = await storage.uploadImage({
-            buffer: file.buffer,
+            buffer: files[idx].buffer,
             folder: `autoza/cars/${carId}`,
           });
-          uploadedAssets.push(uploaded);
+          uploadedSlots[idx] = uploaded;
         }
-      } catch (uploadErr) {
-        // Compensating delete for any assets uploaded earlier in this failed batch
+      });
+
+      const workerResults = await Promise.allSettled(workers);
+      const uploadedAssets = uploadedSlots.filter(Boolean);
+      const failedWorker = workerResults.find((r) => r.status === 'rejected');
+      if (failedWorker) {
+        // Compensating delete for all assets uploaded across concurrent workers
         await Promise.allSettled(uploadedAssets.map((asset) => storage.deleteImage(asset.publicId)));
-        throw uploadErr;
+        throw failedWorker.reason;
       }
 
       let insertedRows;

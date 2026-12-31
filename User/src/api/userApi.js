@@ -44,6 +44,7 @@ function buildQuery(params = {}) {
 }
 
 export const userApi = {
+  getHomeData: (options = {}) => publicRequest('/home', options),
   listCars: (params = {}, options = {}) => publicRequest(`/cars${buildQuery(params)}`, options),
   getFeaturedCars: (limit = 8, options = {}) => publicRequest(`/cars/featured?limit=${limit}`, options),
   searchCars: (params = {}, options = {}) => publicRequest(`/cars/search${buildQuery(params)}`, options),

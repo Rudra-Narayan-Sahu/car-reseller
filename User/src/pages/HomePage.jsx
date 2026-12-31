@@ -197,27 +197,54 @@ export function HomePage() {
     setLoading(true);
     setLoadError('');
 
-    Promise.all([
-      userApi.getFiltersMetadata({ signal: controller.signal }),
-      userApi.getBrands(true, { signal: controller.signal }).catch(() => ({ data: [] })),
-      userApi.getFeaturedCars(8, { signal: controller.signal }),
-      userApi.listCars({ sort: 'newest', limit: 8 }, { signal: controller.signal }),
-      userApi.listCars({ discounted: 'true', limit: 8 }, { signal: controller.signal }).catch(() => ({ data: [] })),
-    ])
-      .then(([metaRes, brandsRes, featuredRes, latestRes, discountedRes]) => {
-        setMetadata(
+    const loadLegacyHome = () =>
+      Promise.all([
+        userApi.getFiltersMetadata({ signal: controller.signal }),
+        userApi.getBrands(true, { signal: controller.signal }).catch(() => ({ data: [] })),
+        userApi.getFeaturedCars(8, { signal: controller.signal }),
+        userApi.listCars({ sort: 'newest', limit: 8 }, { signal: controller.signal }),
+        userApi.listCars({ discounted: 'true', limit: 8 }, { signal: controller.signal }).catch(() => ({ data: [] })),
+      ]).then(([metaRes, brandsRes, featuredRes, latestRes, discountedRes]) => ({
+        metadata:
           metaRes?.data || {
+            categories: [],
+            brands: [],
+            fuelTypes: [],
+            transmissionTypes: [],
+          },
+        brandsWithCounts: brandsRes?.data || [],
+        featuredCars: featuredRes?.data || [],
+        latestCars: latestRes?.data || [],
+        discountedCars: discountedRes?.data || [],
+        totalAvailable: Number(latestRes?.meta?.total ?? latestRes?.data?.length ?? 0),
+      }));
+
+    userApi
+      .getHomeData({ signal: controller.signal })
+      .then((homeRes) => {
+        if (homeRes?.data && typeof homeRes.data === 'object') {
+          return homeRes.data;
+        }
+        return loadLegacyHome();
+      })
+      .catch((err) => {
+        if (err?.name === 'AbortError') throw err;
+        return loadLegacyHome();
+      })
+      .then((bundle) => {
+        setMetadata(
+          bundle?.metadata || {
             categories: [],
             brands: [],
             fuelTypes: [],
             transmissionTypes: [],
           }
         );
-        setBrandsWithCounts(brandsRes?.data || []);
-        setFeaturedCars(featuredRes?.data || []);
-        setLatestCars(latestRes?.data || []);
-        setDiscountedCars(discountedRes?.data || []);
-        setTotalAvailable(Number(latestRes?.meta?.total ?? latestRes?.data?.length ?? 0));
+        setBrandsWithCounts(bundle?.brandsWithCounts || []);
+        setFeaturedCars(bundle?.featuredCars || []);
+        setLatestCars(bundle?.latestCars || []);
+        setDiscountedCars(bundle?.discountedCars || []);
+        setTotalAvailable(Number(bundle?.totalAvailable ?? bundle?.latestCars?.length ?? 0));
       })
       .catch((err) => {
         if (err?.name !== 'AbortError') {

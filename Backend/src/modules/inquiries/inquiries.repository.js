@@ -21,8 +21,8 @@ export const inquiriesRepository = {
       return qb;
     };
 
-    const countRow = await applyFilter(executor('customer_inquiries as ci')).count('ci.id as total').first();
-    const rows = await applyFilter(
+    const countPromise = applyFilter(executor('customer_inquiries as ci')).count('ci.id as total').first();
+    const rowsPromise = applyFilter(
       executor('customer_inquiries as ci').leftJoin('cars as c', 'ci.car_id', 'c.id')
     )
       .select(
@@ -41,6 +41,7 @@ export const inquiriesRepository = {
       .limit(limit)
       .offset(offset);
 
+    const [countRow, rows] = await Promise.all([countPromise, rowsPromise]);
     return { rows, total: Number(countRow?.total || 0) };
   },
 };

@@ -8,8 +8,11 @@ let redisReady = false;
 if (env.REDIS_URL) {
   redisClient = new Redis(env.REDIS_URL, {
     lazyConnect: true,
+    connectTimeout: 3000,
+    keepAlive: 10000,
     commandTimeout: env.REDIS_COMMAND_TIMEOUT_MS,
     maxRetriesPerRequest: 1,
+    enableOfflineQueue: false,
     enableReadyCheck: true,
     retryStrategy(times) {
       if (times > 5) return null; // Stop aggressive reconnect loops; fallback to TiDB

@@ -12,6 +12,7 @@ export const CACHE_TTLS = Object.freeze({
   RECOMMENDATIONS: 300,
   REC_POOL: 300,
   CATALOG_LOOKUPS: 3600,
+  HOME_BUNDLE: 300,
   ADMIN_DASHBOARD: 60,
   SITEMAP: 300,
   SEO_RENDER: 300,
@@ -58,5 +59,8 @@ export const cacheKeys = {
   },
   seoRender(nsVersion, pathHash) {
     return `autoza:v1:seo:render:v${nsVersion}:${pathHash}`;
+  },
+  homeBundle(carsNs, catalogNs) {
+    return `autoza:v1:home:v${carsNs}:cat${catalogNs}`;
   },
 };

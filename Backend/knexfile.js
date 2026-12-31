@@ -3,6 +3,9 @@ import { env, getDatabaseConnectionConfig } from './src/config/env.js';
 const sharedPoolConfig = {
   min: env.DB_POOL_MIN,
   max: env.DB_POOL_MAX,
+  acquireTimeoutMillis: 15000,
+  idleTimeoutMillis: 30000,
+  reapIntervalMillis: 1000,
   afterCreate(conn, done) {
     conn.query("SET time_zone = '+00:00'", (err) => {
       done(err, conn);

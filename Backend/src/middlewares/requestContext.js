@@ -18,6 +18,17 @@ export const requestContext = [
     logger,
     genReqId: (req) => req.requestId,
     customProps: (req) => ({ requestId: req.requestId }),
+    serializers: {
+      req: (req) => ({
+        id: req.id,
+        method: req.method,
+        url: req.url,
+        remoteAddress: req.remoteAddress,
+      }),
+      res: (res) => ({
+        statusCode: res.statusCode,
+      }),
+    },
     autoLogging: {
       ignore: (req) => req.url === '/health/live',
     },

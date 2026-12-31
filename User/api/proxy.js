@@ -6,6 +6,7 @@ export const config = {
 
 const ALLOWED_METHODS = new Set(['GET', 'HEAD', 'POST']);
 const ALLOWED_PUBLIC_PREFIXES = [
+  '/api/v1/home',
   '/api/v1/cars',
   '/api/v1/categories',
   '/api/v1/brands',
@@ -73,6 +74,7 @@ function copySafeRequestHeaders(req) {
     'accept',
     'accept-language',
     'content-type',
+    'if-none-match',
     'user-agent',
     'x-request-id',
   ];
@@ -155,6 +157,7 @@ export default async function handler(req, res) {
     const passthroughHeaders = [
       'content-type',
       'cache-control',
+      'etag',
       'x-request-id',
       'ratelimit-limit',
       'ratelimit-remaining',
@@ -164,6 +167,10 @@ export default async function handler(req, res) {
     for (const name of passthroughHeaders) {
       const value = upstreamRes.headers.get(name);
       if (value) res.setHeader(name, value);
+    }
+
+    if (upstreamRes.status === 304) {
+      return res.status(304).end();
     }
 
     const payload = Buffer.from(await upstreamRes.arrayBuffer());

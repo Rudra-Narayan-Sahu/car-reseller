@@ -67,25 +67,28 @@ export function createAuditService({
       const search = (query.search || '').trim();
 
       const allRuntime = readRuntimeLogs();
-      const summaryDb = auditRepo.countAuditLogSummary
-        ? await auditRepo.countAuditLogSummary(db, WARNING_AUDIT_ACTIONS)
-        : { totalAudit: 0, warningAudit: 0 };
+      const summaryPromise = auditRepo.countAuditLogSummary
+        ? auditRepo.countAuditLogSummary(db, WARNING_AUDIT_ACTIONS)
+        : Promise.resolve({ totalAudit: 0, warningAudit: 0 });
 
-      const runtimeAlerts = allRuntime.length;
-      const summary = {
-        totalAudit: summaryDb.totalAudit,
-        warningLogs: summaryDb.warningAudit + runtimeAlerts,
-        runtimeAlerts,
+      const buildSummary = (summaryDb) => {
+        const runtimeAlerts = allRuntime.length;
+        return {
+          totalAudit: summaryDb.totalAudit,
+          warningLogs: summaryDb.warningAudit + runtimeAlerts,
+          runtimeAlerts,
+        };
       };
 
       const filteredRuntime =
         source === 'audit' ? [] : allRuntime.filter((entry) => matchesRuntimeFilters(entry, { level, search }));
 
       if (source === 'system' || level === 'error') {
+        const summaryDb = await summaryPromise;
         const paged = filteredRuntime.slice(pagination.offset, pagination.offset + pagination.limit);
         return {
           items: paged,
-          summary,
+          summary: buildSummary(summaryDb),
           meta: buildPaginationMeta({
             page: pagination.page,
             limit: pagination.limit,
@@ -95,29 +98,35 @@ export function createAuditService({
       }
 
       if (source === 'audit') {
-        const { rows, total } = await auditRepo.findAuditLogs(db, {
-          warningActions: WARNING_AUDIT_ACTIONS,
-          level,
-          search,
-          limit: pagination.limit,
-          offset: pagination.offset,
-        });
+        const [summaryDb, { rows, total }] = await Promise.all([
+          summaryPromise,
+          auditRepo.findAuditLogs(db, {
+            warningActions: WARNING_AUDIT_ACTIONS,
+            level,
+            search,
+            limit: pagination.limit,
+            offset: pagination.offset,
+          }),
+        ]);
         return {
           items: rows.map(toAuditLogEntryDTO),
-          summary,
+          summary: buildSummary(summaryDb),
           meta: buildPaginationMeta({ page: pagination.page, limit: pagination.limit, total }),
         };
       }
 
-      // Unified source === 'all': fetch enough recent audit rows to merge cleanly with recent runtime alerts
+      // Unified source === 'all': execute summary and paginated query concurrently
       const fetchCap = Math.min(Math.max(pagination.offset + pagination.limit, 50), 500);
-      const { rows, total: dbTotal } = await auditRepo.findAuditLogs(db, {
-        warningActions: WARNING_AUDIT_ACTIONS,
-        level,
-        search,
-        limit: fetchCap,
-        offset: 0,
-      });
+      const [summaryDb, { rows, total: dbTotal }] = await Promise.all([
+        summaryPromise,
+        auditRepo.findAuditLogs(db, {
+          warningActions: WARNING_AUDIT_ACTIONS,
+          level,
+          search,
+          limit: fetchCap,
+          offset: 0,
+        }),
+      ]);
 
       const merged = [...rows.map(toAuditLogEntryDTO), ...filteredRuntime].sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -126,7 +135,7 @@ export function createAuditService({
       const items = merged.slice(pagination.offset, pagination.offset + pagination.limit);
       return {
         items,
-        summary,
+        summary: buildSummary(summaryDb),
         meta: buildPaginationMeta({
           page: pagination.page,
           limit: pagination.limit,

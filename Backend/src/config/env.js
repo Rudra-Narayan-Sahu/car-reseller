@@ -185,6 +185,8 @@ export function getDatabaseConnectionConfig(overrideDatabase) {
     charset: 'utf8mb4',
     timezone: 'Z',
     connectTimeout: 5000,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
     ...(env.DB_SSL_ENABLED
       ? {
           ssl: {

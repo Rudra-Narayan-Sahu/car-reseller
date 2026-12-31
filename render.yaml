@@ -4,8 +4,8 @@ services:
     runtime: node
     rootDir: Backend
     plan: free
-    buildCommand: npm ci
-    startCommand: npm run db:bootstrap && npm run migrate && npm run seed && npm start
+    buildCommand: npm ci && npm run db:bootstrap && npm run migrate && npm run seed
+    startCommand: npm start
     healthCheckPath: /health/ready
     envVars:
       - key: NODE_ENV

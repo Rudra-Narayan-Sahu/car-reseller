@@ -20,15 +20,22 @@ async function bootstrap() {
     logger.error({ err: err.message }, 'TiDB initial connection check failed; starting server anyway for diagnostics');
   }
 
-  await bloomRegistry.syncAll(db);
-  logger.info({ bloom: bloomRegistry.getMetrics() }, 'In-memory Bloom filters boot sync complete');
-
-  await connectRedisIfConfigured();
+  await Promise.allSettled([
+    bloomRegistry.syncAll(db).then(() => {
+      logger.info({ bloom: bloomRegistry.getMetrics() }, 'In-memory Bloom filters boot sync complete');
+    }),
+    connectRedisIfConfigured(),
+  ]);
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Autoza Backend listening');
   });
+
+  // Align HTTP keep-alive & header timeouts above Render/CDN reverse-proxy idle limits (60s)
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
+  server.requestTimeout = 30000;
 
   let shuttingDown = false;
   async function shutdown(signal) {

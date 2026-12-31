@@ -1,4 +1,5 @@
 import { env } from '../../config/env.js';
+import { PUBLIC_CACHE_POLICIES } from '../../middlewares/cacheControl.js';
 import { attachDebugCacheHeader, sendSuccess } from '../../utils/response.js';
 import { recommendationService as defaultRecommendationService } from './recommendation.service.js';
 
@@ -13,6 +14,7 @@ export function createRecommendationController(service = defaultRecommendationSe
           isFallback: value.isFallback,
           count: value.items.length,
         },
+        cacheControl: PUBLIC_CACHE_POLICIES.RECOMMENDATIONS,
       });
     },
   };

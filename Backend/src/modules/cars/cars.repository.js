@@ -199,11 +199,16 @@ export const carsRepository = {
       .whereNull('c.deleted_at');
 
     if (isNumericId) {
-      qb.andWhere('c.id', Number(idOrSlug));
-    } else {
-      qb.andWhere('c.slug', String(idOrSlug));
+      const numericId = Number(idOrSlug);
+      qb.andWhere('c.id', numericId);
+      const [car, images] = await Promise.all([
+        qb.first(),
+        mediaRepository.findImagesByCarId(executor, numericId),
+      ]);
+      return car ? { ...car, images } : null;
     }
 
+    qb.andWhere('c.slug', String(idOrSlug));
     const car = await qb.first();
     if (!car) return null;
 
@@ -250,8 +255,8 @@ export const carsRepository = {
     return trx('cars').where({ id: carId }).forUpdate().first();
   },
 
-  async findAdminCarById(executor = db, carId) {
-    const car = await joinLookups(executor('cars as c'))
+  async findAdminCarById(executor = db, carId, { skipImages = false } = {}) {
+    const carPromise = joinLookups(executor('cars as c'))
       .select(
         'c.*',
         'b.name as brand_name',
@@ -266,9 +271,16 @@ export const carsRepository = {
       .where('c.id', carId)
       .first();
 
-    if (!car) return null;
-    const images = await mediaRepository.findImagesByCarId(executor, car.id);
-    return { ...car, images };
+    if (skipImages) {
+      const car = await carPromise;
+      return car ? { ...car, images: [] } : null;
+    }
+
+    const [car, images] = await Promise.all([
+      carPromise,
+      mediaRepository.findImagesByCarId(executor, carId),
+    ]);
+    return car ? { ...car, images } : null;
   },
 
   async findAdminCars(executor = db, filters = {}, { limit = 20, offset = 0 } = {}) {
@@ -334,7 +346,7 @@ export const carsRepository = {
 
   async createCar(trx, data) {
     const [insertedId] = await trx('cars').insert(data);
-    return this.findAdminCarById(trx, insertedId);
+    return this.findAdminCarById(trx, insertedId, { skipImages: true });
   },
 
   async updateCar(trx, carId, data) {

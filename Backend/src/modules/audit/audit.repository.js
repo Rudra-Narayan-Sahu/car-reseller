@@ -64,13 +64,13 @@ export const auditRepository = {
       return qb;
     };
 
-    const countRow = await applyFilter(
+    const countPromise = applyFilter(
       executor('audit_logs as al').leftJoin('admins as a', 'al.admin_id', 'a.id')
     )
       .count('al.id as total')
       .first();
 
-    const rows = await applyFilter(
+    const rowsPromise = applyFilter(
       executor('audit_logs as al').leftJoin('admins as a', 'al.admin_id', 'a.id')
     )
       .select(
@@ -90,19 +90,26 @@ export const auditRepository = {
       .limit(limit)
       .offset(offset);
 
+    const [countRow, rows] = await Promise.all([countPromise, rowsPromise]);
     return { rows, total: Number(countRow?.total || 0) };
   },
 
   async countAuditLogSummary(executor = db, warningActions = []) {
-    const totalRow = await executor('audit_logs').count('id as total').first();
-    let warningCount = 0;
+    const rawHelper = typeof executor.raw === 'function' ? executor : db;
+    const qb = executor('audit_logs').count('id as total');
     if (warningActions.length > 0) {
-      const warnRow = await executor('audit_logs').whereIn('action', warningActions).count('id as total').first();
-      warningCount = Number(warnRow?.total || 0);
+      const placeholders = warningActions.map(() => '?').join(', ');
+      qb.select(
+        rawHelper.raw(
+          `COALESCE(SUM(CASE WHEN action IN (${placeholders}) THEN 1 ELSE 0 END), 0) as warning_total`,
+          warningActions
+        )
+      );
     }
+    const row = await qb.first();
     return {
-      totalAudit: Number(totalRow?.total || 0),
-      warningAudit: warningCount,
+      totalAudit: Number(row?.total || 0),
+      warningAudit: Number(row?.warning_total || 0),
     };
   },
 };
